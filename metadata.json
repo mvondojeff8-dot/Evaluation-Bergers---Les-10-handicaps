@@ -1,0 +1,6 @@
+{
+  "name": "Évaluation des Bergers — Les 10 Handicaps du Leader",
+  "description": "Questionnaire d'évaluation interactif sur 100 points (Volumes 1 & 2) avec correction détaillée et exportation automatique des résultats en PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
