@@ -1,31 +1,29 @@
-export type OptionLetter = 'A' | 'B' | 'C' | 'D';
+export type RatingValue = 0 | 1 | 2 | 3 | 4;
 
-export interface QuizOption {
-  letter: OptionLetter;
-  text: string;
+export interface RatingScaleItem {
+  value: RatingValue;
+  label: string;
+  descriptor: string;
 }
 
-export interface QuizQuestion {
+export interface AssessmentCriterion {
   id: number;
-  volume: 1 | 2;
-  handicapNumber: number;
-  handicapTitle: string;
-  blocId: string;
-  points: number;
-  prompt: string;
-  options: QuizOption[];
-  correctAnswer: OptionLetter;
-  justification: string;
+  code: string;
+  axeId: string;
+  axeTitle: string;
+  handicapRef: string;
+  title: string;
+  description: string;
 }
 
-export interface RubricBloc {
+export interface AssessmentAxe {
   id: string;
-  volume: 1 | 2;
   title: string;
-  questionsLabel: string;
-  questionIds: number[];
+  shortTitle: string;
+  handicapAnchor: string;
+  criteriaLabel: string;
+  criterionIds: number[];
   maxPoints: number;
-  competency: string;
 }
 
 export interface CandidateInfo {
@@ -33,40 +31,39 @@ export interface CandidateInfo {
   autoDownloadPdf: boolean;
 }
 
-export interface OpenEndedQuestion {
+export interface PastoralPlan2027 {
+  testimonyAnswer: string;
+  handicap1: string;
+  handicap2: string;
+  resolution1: string;
+  resolution2: string;
+  resolution3: string;
+  mentorName: string;
+  reevaluationDate: string;
+}
+
+export interface InterpretationTier {
   id: string;
-  title: string;
-  prompt: string;
-  placeholder: string;
+  rangeLabel: string;
+  minScore: number;
+  maxScore: number;
+  diagnostic: string;
+  orientation2027: string;
+  tone: 'mature' | 'growth' | 'alert' | 'critical';
 }
 
 export interface EvaluationResult {
   candidate: CandidateInfo;
-  answers: Record<number, OptionLetter>;
-  openAnswers: Record<string, string>;
+  ratings: Record<number, RatingValue>;
+  plan2027: PastoralPlan2027;
   totalScore: number;
   maxScore: number;
-  correctCount: number;
-  totalQuestions: number;
   durationSeconds: number;
   completedAt: string;
-  blocBreakdown: Array<{
-    bloc: RubricBloc;
+  axeBreakdown: Array<{
+    axe: AssessmentAxe;
     earnedPoints: number;
-    correctCount: number;
-    totalCount: number;
     percentage: number;
   }>;
-  volumeBreakdown: Array<{
-    volume: 1 | 2;
-    label: string;
-    earnedPoints: number;
-    maxPoints: number;
-    correctCount: number;
-    totalCount: number;
-  }>;
-  appreciation: {
-    label: string;
-    summary: string;
-  };
+  interpretation: InterpretationTier;
 }

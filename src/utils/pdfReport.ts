@@ -1,6 +1,11 @@
 import {jsPDF} from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import {OPEN_ENDED_QUESTIONS, QUIZ_QUESTIONS} from '../data/quizData';
+import {
+  ASSESSMENT_CRITERIA,
+  INTERPRETATION_TIERS,
+  QUIZ_META,
+  getRatingItem,
+} from '../data/quizData';
 import type {EvaluationResult} from '../types/quiz';
 
 function normalizePdfText(text: string): string {
@@ -46,7 +51,7 @@ if (typeof window !== 'undefined' && typeof fetch === 'function') {
       reader.readAsDataURL(blob);
     })
     .catch(() => {
-      // Ignore preload failure; PDF still renders cleanly without image
+      // Ignore preload failure; PDF still renders cleanly without logo
     });
 }
 
@@ -74,35 +79,40 @@ function buildEvaluationPdf(result: EvaluationResult): {doc: jsPDF; filename: st
 
   // Top Header
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(9);
+  doc.setFontSize(8.5);
   doc.setTextColor(...amberDark);
-  doc.text('RESEAU ICC YAOUNDE - EVALUATION DES BERGERS', margin, 18);
+  doc.text(
+    normalizePdfText("RESEAU ICC YAOUNDE - BILAN PASTORAL DE FIN D'ANNEE & PROJECTION 2027"),
+    margin,
+    17,
+    {maxWidth: headerTextWidth}
+  );
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(15.5);
+  doc.setFontSize(16);
   doc.setTextColor(...violet);
   doc.text(
-    normalizePdfText("Rapport d'Évaluation : Les 10 Handicaps du Leader (Vol. 1 & 2)"),
+    normalizePdfText("Grille d'Auto-Évaluation des Bergers et Pasteurs"),
     margin,
-    25.5,
+    24.5,
     {maxWidth: headerTextWidth}
   );
 
   doc.setFont('helvetica', 'italic');
-  doc.setFontSize(9);
+  doc.setFontSize(8.8);
   doc.setTextColor(...slate600);
   doc.text(
     normalizePdfText(
-      "Support d'évaluation fidèle aux résumés de l'enseignement de l'Apôtre Yvan Castanou - Barème sur 100 points"
+      "Examen personnel devant Dieu à la lumière des 10 Handicaps du Leader (Vol. 1 & 2) - Barème sur 100 points"
     ),
     margin,
-    31.5,
+    30.5,
     {maxWidth: headerTextWidth}
   );
 
   if (cachedLogoDataUrl) {
     try {
-      doc.addImage(cachedLogoDataUrl, 'PNG', pageWidth - margin - 17, 12.5, 17, 18.5);
+      doc.addImage(cachedLogoDataUrl, 'PNG', pageWidth - margin - 17, 12, 17, 18.5);
     } catch {
       // Skip image if jsPDF rejects format
     }
@@ -110,11 +120,11 @@ function buildEvaluationPdf(result: EvaluationResult): {doc: jsPDF; filename: st
 
   doc.setDrawColor(...violet);
   doc.setLineWidth(0.6);
-  doc.line(margin, 36, pageWidth - margin, 36);
+  doc.line(margin, 35, pageWidth - margin, 35);
 
-  // Candidate + Score Summary Card
-  const cardTop = 42;
-  const cardHeight = 36;
+  // Berger + Score Card
+  const cardTop = 40;
+  const cardHeight = 35;
   doc.setFillColor(...slate50);
   doc.setDrawColor(...slate200);
   doc.setLineWidth(0.3);
@@ -129,103 +139,101 @@ function buildEvaluationPdf(result: EvaluationResult): {doc: jsPDF; filename: st
     minute: '2-digit',
   });
 
-  // Left block: Candidate details
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
   doc.setTextColor(...amberDark);
-  doc.text('IDENTIFICATION DU BERGER', margin + 5, cardTop + 8);
+  doc.text('NOM & PRENOM DU BERGER', margin + 5, cardTop + 8);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(13);
   doc.setTextColor(...slate900);
-  doc.text(normalizePdfText(result.candidate.fullName), margin + 5, cardTop + 16);
+  doc.text(normalizePdfText(result.candidate.fullName), margin + 5, cardTop + 15.5);
 
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
+  doc.setFontSize(8.8);
   doc.setTextColor(...slate600);
-  doc.text(normalizePdfText(`Date : ${formattedDate}`), margin + 5, cardTop + 23);
+  doc.text(normalizePdfText(`Date de l'auto-évaluation : ${formattedDate}`), margin + 5, cardTop + 22.5);
   doc.text(
-    normalizePdfText(`Durée de l'évaluation : ${formatDuration(result.durationSeconds)}`),
+    normalizePdfText(`Durée : ${formatDuration(result.durationSeconds)}`),
     margin + 5,
-    cardTop + 29
+    cardTop + 28.5
   );
 
-  // Right block: Final Score Box
-  const scoreBoxWidth = 54;
+  const scoreBoxWidth = 58;
   const scoreBoxX = pageWidth - margin - scoreBoxWidth - 4;
   doc.setFillColor(...violet);
-  doc.roundedRect(scoreBoxX, cardTop + 4, scoreBoxWidth, cardHeight - 8, 2, 2, 'F');
+  doc.roundedRect(scoreBoxX, cardTop + 3.5, scoreBoxWidth, cardHeight - 7, 2, 2, 'F');
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(8);
+  doc.setFontSize(7.8);
   doc.setTextColor(236, 232, 244);
-  doc.text('NOTE FINALE', scoreBoxX + scoreBoxWidth / 2, cardTop + 10.5, {align: 'center'});
+  doc.text('SCORE GLOBAL OBTENU', scoreBoxX + scoreBoxWidth / 2, cardTop + 10, {align: 'center'});
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(20);
+  doc.setFontSize(19.5);
   doc.setTextColor(...amberBright);
   doc.text(
     `${result.totalScore} / ${result.maxScore}`,
     scoreBoxX + scoreBoxWidth / 2,
-    cardTop + 19.5,
+    cardTop + 19,
     {align: 'center'}
   );
 
-  doc.setFont('helvetica', 'normal');
-  doc.setFontSize(8.5);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8.2);
   doc.setTextColor(255, 255, 255);
   doc.text(
-    `${result.correctCount} / ${result.totalQuestions} bonnes réponses`,
+    normalizePdfText(result.interpretation.diagnostic),
     scoreBoxX + scoreBoxWidth / 2,
-    cardTop + 26.5,
+    cardTop + 26,
     {align: 'center'}
   );
 
-  // Appreciation summary
-  let cursorY = cardTop + cardHeight + 8;
+  // Orientation 2027
+  let cursorY = cardTop + cardHeight + 7.5;
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(10.5);
+  doc.setFontSize(10);
   doc.setTextColor(...violet);
   doc.text(
-    normalizePdfText(`Appréciation globale : ${result.appreciation.label}`),
+    normalizePdfText(`Diagnostic & Orientation pour 2027 : ${result.interpretation.diagnostic}`),
     margin,
     cursorY
   );
 
-  cursorY += 5;
+  cursorY += 4.8;
   doc.setFont('helvetica', 'normal');
-  doc.setFontSize(9);
+  doc.setFontSize(8.8);
   doc.setTextColor(...slate600);
-  const appreciationLines = doc.splitTextToSize(
-    normalizePdfText(result.appreciation.summary),
+  const orientationLines = doc.splitTextToSize(
+    normalizePdfText(result.interpretation.orientation2027),
     contentWidth
   );
-  doc.text(appreciationLines, margin, cursorY);
-  cursorY += appreciationLines.length * 4.5 + 5;
+  doc.text(orientationLines, margin, cursorY);
+  cursorY += orientationLines.length * 4.3 + 4.5;
 
-  // Section 1: Breakdown by Bloc
+  // Section 1: 6 Piliers
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11.5);
+  doc.setFontSize(11);
   doc.setTextColor(...violet);
   doc.text(
-    normalizePdfText('1. Répartition des résultats par volume et par handicap (100 points)'),
+    normalizePdfText("1. Synthèse des 6 Piliers d'Auto-Évaluation & Barème (100 points)"),
     margin,
     cursorY
   );
   cursorY += 3;
 
-  const blocRows = result.blocBreakdown.map((item) => [
-    normalizePdfText(item.bloc.title),
-    normalizePdfText(item.bloc.questionsLabel),
-    `${item.correctCount} / ${item.totalCount}`,
-    `${item.earnedPoints} / ${item.bloc.maxPoints} pts`,
+  const axeRows = result.axeBreakdown.map((item) => [
+    normalizePdfText(item.axe.title),
+    normalizePdfText(item.axe.handicapAnchor),
+    normalizePdfText(item.axe.criteriaLabel),
+    `${item.earnedPoints} / ${item.axe.maxPoints} pts`,
     `${item.percentage} %`,
   ]);
 
-  blocRows.push([
-    'TOTAL GENERAL (VOLUMES 1 & 2)',
-    '25 questions',
-    `${result.correctCount} / ${result.totalQuestions}`,
+  axeRows.push([
+    "TOTAL DE MON AUTO-EVALUATION",
+    'Bilan complet des 10 Handicaps du Leader',
+    '25 critères (0 à 4 pts)',
     `${result.totalScore} / ${result.maxScore} pts`,
     `${result.totalScore} %`,
   ]);
@@ -233,13 +241,13 @@ function buildEvaluationPdf(result: EvaluationResult): {doc: jsPDF; filename: st
   autoTable(doc, {
     startY: cursorY,
     margin: {left: margin, right: margin},
-    head: [['Volume & Thématique', 'Questions', 'Réussite', 'Score obtenu', 'Taux']],
-    body: blocRows,
+    head: [["Pilier d'Auto-Évaluation", 'Ancrage dans le livre (Vol. 1 & 2)', 'Critères', 'Score', 'Taux']],
+    body: axeRows,
     theme: 'grid',
     styles: {
       font: 'helvetica',
-      fontSize: 8.5,
-      cellPadding: 2.8,
+      fontSize: 8.2,
+      cellPadding: 2.5,
       textColor: slate900,
       lineColor: slate200,
       lineWidth: 0.2,
@@ -250,14 +258,14 @@ function buildEvaluationPdf(result: EvaluationResult): {doc: jsPDF; filename: st
       fontStyle: 'bold',
     },
     columnStyles: {
-      0: {cellWidth: 74},
-      1: {cellWidth: 34},
-      2: {cellWidth: 22, halign: 'center'},
-      3: {cellWidth: 28, halign: 'right', fontStyle: 'bold'},
-      4: {cellWidth: 20, halign: 'right'},
+      0: {cellWidth: 46, fontStyle: 'bold'},
+      1: {cellWidth: 56},
+      2: {cellWidth: 32},
+      3: {cellWidth: 26, halign: 'right', fontStyle: 'bold'},
+      4: {cellWidth: 18, halign: 'right'},
     },
     didParseCell: (data) => {
-      if (data.section === 'body' && data.row.index === blocRows.length - 1) {
+      if (data.section === 'body' && data.row.index === axeRows.length - 1) {
         data.cell.styles.fillColor = [243, 239, 248];
         data.cell.styles.fontStyle = 'bold';
         data.cell.styles.textColor = violet;
@@ -265,64 +273,124 @@ function buildEvaluationPdf(result: EvaluationResult): {doc: jsPDF; filename: st
     },
   });
 
-  // Volume summary strip below table 1
-  const afterTable1Y = (doc as unknown as {lastAutoTable?: {finalY: number}}).lastAutoTable?.finalY ?? cursorY + 60;
-  if (afterTable1Y + 20 < 270) {
-    const v1 = result.volumeBreakdown[0];
-    const v2 = result.volumeBreakdown[1];
-    doc.setFont('helvetica', 'bold');
-    doc.setFontSize(9);
-    doc.setTextColor(...slate900);
-    doc.text(
-      normalizePdfText(
-        `Synthèse par volume :   Volume 1 : ${v1.earnedPoints} / ${v1.maxPoints} pts (${v1.correctCount}/${v1.totalCount})     |     Volume 2 : ${v2.earnedPoints} / ${v2.maxPoints} pts (${v2.correctCount}/${v2.totalCount})`
-      ),
-      margin,
-      afterTable1Y + 8
-    );
+  // Section 2: Témoignage ouvert & Plan d'Action Pastoral 2027
+  const afterAxesY =
+    (doc as unknown as {lastAutoTable?: {finalY: number}}).lastAutoTable?.finalY ?? cursorY + 55;
+  let planStartY = afterAxesY + 8;
+  if (planStartY > 210) {
+    doc.addPage();
+    planStartY = 18;
   }
 
-  // Page 2: Detailed Correction Grid
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(11);
+  doc.setTextColor(...violet);
+  doc.text(
+    normalizePdfText("2. Réflexion Ouverte & Plan d'Action Pastoral pour 2027"),
+    margin,
+    planStartY
+  );
+
+  const testimonyText = result.plan2027.testimonyAnswer.trim() || 'Aucune réponse saisie.';
+  autoTable(doc, {
+    startY: planStartY + 3,
+    margin: {left: margin, right: margin},
+    head: [[normalizePdfText(`Question de Réflexion Ouverte : ${QUIZ_META.openQuestionPrompt}`)]],
+    body: [[normalizePdfText(testimonyText)]],
+    theme: 'grid',
+    styles: {
+      font: 'helvetica',
+      fontSize: 8.5,
+      cellPadding: 3,
+      textColor: slate900,
+      lineColor: slate200,
+      lineWidth: 0.2,
+    },
+    headStyles: {
+      fillColor: violet,
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+    },
+  });
+
+  const afterTestimonyY =
+    (doc as unknown as {lastAutoTable?: {finalY: number}}).lastAutoTable?.finalY ?? planStartY + 25;
+
+  const h1 = result.plan2027.handicap1.trim() || '-';
+  const h2 = result.plan2027.handicap2.trim() || '-';
+  const r1 = result.plan2027.resolution1.trim() || '-';
+  const r2 = result.plan2027.resolution2.trim() || '-';
+  const r3 = result.plan2027.resolution3.trim() || '-';
+  const mentor = result.plan2027.mentorName.trim() || 'Non renseigné';
+  const reeval = result.plan2027.reevaluationDate.trim() || 'Non renseignée';
+
+  autoTable(doc, {
+    startY: afterTestimonyY + 4,
+    margin: {left: margin, right: margin},
+    head: [
+      [
+        normalizePdfText("1. Mes 2 handicaps majeurs identifiés en cette fin d'année"),
+        normalizePdfText('2. Mes 3 résolutions concrètes devant Dieu pour 2027'),
+        normalizePdfText('3. Engagement de redevabilité & suivi pastoral'),
+      ],
+    ],
+    body: [
+      [
+        normalizePdfText(`• ${h1}\n• ${h2}`),
+        normalizePdfText(`1. ${r1}\n2. ${r2}\n3. ${r3}`),
+        normalizePdfText(`Père / Mentor de suivi :\n${mentor}\n\nDate de réévaluation :\n${reeval}`),
+      ],
+    ],
+    theme: 'grid',
+    styles: {
+      font: 'helvetica',
+      fontSize: 8.3,
+      cellPadding: 3,
+      textColor: slate900,
+      lineColor: slate200,
+      lineWidth: 0.2,
+      valign: 'top',
+    },
+    headStyles: {
+      fillColor: violet,
+      textColor: [255, 255, 255],
+      fontStyle: 'bold',
+      fontSize: 8.2,
+    },
+    columnStyles: {
+      0: {cellWidth: 58},
+      1: {cellWidth: 66},
+      2: {cellWidth: 54},
+    },
+  });
+
+  // Page 2+: Grille détaillée des 25 critères (C1 à C25)
   doc.addPage();
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(11.5);
   doc.setTextColor(...violet);
   doc.text(
-    normalizePdfText('2. Grille détaillée des réponses et justifications (Q1 à Q25)'),
+    normalizePdfText("3. Grille détaillée d'Auto-Évaluation (Critères C1 à C25)"),
     margin,
     18
   );
 
-  const detailRows = QUIZ_QUESTIONS.map((q) => {
-    const userChoice = result.answers[q.id];
-    const isCorrect = userChoice === q.correctAnswer;
-    const selectedOptionText = q.options.find((opt) => opt.letter === userChoice)?.text ?? 'Aucune réponse';
-    const correctOptionText = q.options.find((opt) => opt.letter === q.correctAnswer)?.text ?? '';
-
-    const questionSummary = [
-      `${q.prompt}`,
-      `Votre choix (${userChoice ?? '-'}) : ${selectedOptionText}`,
-      !isCorrect ? `Réponse attendue (${q.correctAnswer}) : ${correctOptionText}` : '',
-      `Justification : ${q.justification}`,
-    ]
-      .filter(Boolean)
-      .join('\n');
-
+  const criteriaRows = ASSESSMENT_CRITERIA.map((c) => {
+    const score = result.ratings[c.id];
+    const scaleItem = getRatingItem(score);
     return [
-      `Q${q.id}`,
-      normalizePdfText(questionSummary),
-      userChoice ?? '-',
-      q.correctAnswer,
-      isCorrect ? `+${q.points} pts` : '0 pt',
-      isCorrect ? 'Correct' : 'Incorrect',
+      c.code,
+      normalizePdfText(`${c.axeTitle} (${c.handicapRef})\n${c.title} : ${c.description}`),
+      score !== undefined ? `${score} / 4` : '- / 4',
+      scaleItem ? normalizePdfText(`${scaleItem.label}\n(${scaleItem.descriptor})`) : 'Non noté',
     ];
   });
 
   autoTable(doc, {
     startY: 22,
     margin: {left: margin, right: margin, bottom: 18},
-    head: [['N°', 'Question, réponse choisie et justification', 'Choix', 'Rép.', 'Barème', 'Statut']],
-    body: detailRows,
+    head: [['N°', "Critère d'examen personnel devant Dieu", 'Note', 'Niveau']],
+    body: criteriaRows,
     theme: 'grid',
     styles: {
       font: 'helvetica',
@@ -340,62 +408,61 @@ function buildEvaluationPdf(result: EvaluationResult): {doc: jsPDF; filename: st
       fontSize: 8,
     },
     columnStyles: {
-      0: {cellWidth: 10, halign: 'center', fontStyle: 'bold'},
-      1: {cellWidth: 112},
-      2: {cellWidth: 12, halign: 'center', fontStyle: 'bold'},
-      3: {cellWidth: 12, halign: 'center', fontStyle: 'bold'},
-      4: {cellWidth: 15, halign: 'right'},
-      5: {cellWidth: 17, halign: 'center', fontStyle: 'bold'},
+      0: {cellWidth: 11, halign: 'center', fontStyle: 'bold'},
+      1: {cellWidth: 119},
+      2: {cellWidth: 16, halign: 'center', fontStyle: 'bold'},
+      3: {cellWidth: 32, halign: 'center'},
     },
     didParseCell: (data) => {
-      if (data.section === 'body' && data.column.index === 5) {
-        const isOk = data.cell.raw === 'Correct';
-        data.cell.styles.textColor = isOk ? emerald : crimson;
-      }
-      if (data.section === 'body' && data.column.index === 4) {
-        const isZero = data.cell.raw === '0 pt';
-        data.cell.styles.textColor = isZero ? crimson : emerald;
+      if (data.section === 'body' && data.column.index === 2) {
+        const raw = String(data.cell.raw ?? '');
+        if (raw.startsWith('3') || raw.startsWith('4')) {
+          data.cell.styles.textColor = emerald;
+        } else if (raw.startsWith('2')) {
+          data.cell.styles.textColor = amberDark;
+        } else {
+          data.cell.styles.textColor = crimson;
+        }
       }
     },
   });
 
-  // Section 3: Personal Self-Evaluation (Open-ended questions)
-  const afterDetailTableY =
-    (doc as unknown as {lastAutoTable?: {finalY: number}}).lastAutoTable?.finalY ?? 240;
-
-  let openSectionStartY = afterDetailTableY + 12;
-  if (openSectionStartY > 235) {
+  // Grille d'Interprétation officielle
+  const afterCriteriaY =
+    (doc as unknown as {lastAutoTable?: {finalY: number}}).lastAutoTable?.finalY ?? 220;
+  let interpStartY = afterCriteriaY + 10;
+  if (interpStartY > 225) {
     doc.addPage();
-    openSectionStartY = 18;
+    interpStartY = 18;
   }
 
   doc.setFont('helvetica', 'bold');
-  doc.setFontSize(11.5);
+  doc.setFontSize(11);
   doc.setTextColor(...violet);
   doc.text(
-    normalizePdfText('3. Évaluation personnelle du berger (Questions ouvertes)'),
+    normalizePdfText("4. Grille d'Interprétation officielle (Projection 2027)"),
     margin,
-    openSectionStartY
+    interpStartY
   );
 
-  const openRows = OPEN_ENDED_QUESTIONS.map((oq) => {
-    const answerText = (result.openAnswers[oq.id] ?? '').trim();
-    return [
-      normalizePdfText(`${oq.title}\n${oq.prompt}`),
-      normalizePdfText(answerText || 'Aucune réponse saisie.'),
-    ];
-  });
+  const tierRows = INTERPRETATION_TIERS.map((tier) => [
+    normalizePdfText(tier.rangeLabel),
+    normalizePdfText(
+      tier.id === result.interpretation.id ? `${tier.diagnostic} (Votre profil)` : tier.diagnostic
+    ),
+    normalizePdfText(tier.orientation2027),
+  ]);
 
   autoTable(doc, {
-    startY: openSectionStartY + 4,
+    startY: interpStartY + 3.5,
     margin: {left: margin, right: margin, bottom: 18},
-    head: [['Question ouverte', 'Réponse personnelle du berger']],
-    body: openRows,
+    head: [['Score obtenu', 'Diagnostic spirituel', "Orientation pour l'année 2027"]],
+    body: tierRows,
     theme: 'grid',
     styles: {
       font: 'helvetica',
-      fontSize: 8.5,
-      cellPadding: 3.5,
+      fontSize: 8,
+      cellPadding: 2.6,
       textColor: slate900,
       lineColor: slate200,
       lineWidth: 0.2,
@@ -405,15 +472,26 @@ function buildEvaluationPdf(result: EvaluationResult): {doc: jsPDF; filename: st
       fillColor: violet,
       textColor: [255, 255, 255],
       fontStyle: 'bold',
-      fontSize: 8.5,
     },
     columnStyles: {
-      0: {cellWidth: 74, fontStyle: 'bold'},
-      1: {cellWidth: 104},
+      0: {cellWidth: 28, fontStyle: 'bold'},
+      1: {cellWidth: 46, fontStyle: 'bold'},
+      2: {cellWidth: 104},
+    },
+    didParseCell: (data) => {
+      if (data.section === 'body') {
+        const tier = INTERPRETATION_TIERS[data.row.index];
+        if (tier && tier.id === result.interpretation.id) {
+          data.cell.styles.fillColor = [243, 239, 248];
+          if (data.column.index <= 1) {
+            data.cell.styles.textColor = violet;
+          }
+        }
+      }
     },
   });
 
-  // Add consistent footers to all pages
+  // Consistent footers
   const totalPages = doc.getNumberOfPages();
   for (let i = 1; i <= totalPages; i++) {
     doc.setPage(i);
@@ -427,7 +505,7 @@ function buildEvaluationPdf(result: EvaluationResult): {doc: jsPDF; filename: st
     doc.setTextColor(...slate600);
     doc.text(
       normalizePdfText(
-        `ICC Yaoundé - Évaluation des Bergers (Vol. 1 & 2) · Berger : ${result.candidate.fullName}`
+        `ICC Yaoundé — Grille d'Auto-Évaluation des Bergers (Projection 2027) · Berger : ${result.candidate.fullName}`
       ),
       margin,
       pageHeight - 8.5
@@ -437,9 +515,9 @@ function buildEvaluationPdf(result: EvaluationResult): {doc: jsPDF; filename: st
     });
   }
 
-  const nameSlug = sanitizeFilenameSegment(result.candidate.fullName) || 'Participant';
+  const nameSlug = sanitizeFilenameSegment(result.candidate.fullName) || 'Berger';
   const dateSlug = completedDate.toISOString().slice(0, 10);
-  const filename = `Evaluation_Bergers_${nameSlug}_${result.totalScore}sur100_${dateSlug}.pdf`;
+  const filename = `Auto_Evaluation_2027_${nameSlug}_${result.totalScore}sur100_${dateSlug}.pdf`;
 
   return {doc, filename};
 }
@@ -474,8 +552,8 @@ export async function shareEvaluationPdf(
     try {
       if (!navigator.canShare || navigator.canShare({files: [file]})) {
         await navigator.share({
-          title: `Évaluation des Bergers — ${result.candidate.fullName}`,
-          text: `Note obtenue : ${result.totalScore} / ${result.maxScore} (${result.correctCount}/${result.totalQuestions} bonnes réponses).`,
+          title: `Auto-Évaluation 2027 — ${result.candidate.fullName}`,
+          text: `Score global : ${result.totalScore} / ${result.maxScore} (${result.interpretation.diagnostic}).`,
           files: [file],
         });
         return {filename, shared: true};

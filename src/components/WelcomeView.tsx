@@ -1,6 +1,6 @@
 import React, {useState} from 'react';
 import {ArrowRight, BookOpen, CheckSquare, ChevronDown, FileDown, Square} from 'lucide-react';
-import {QUIZ_META, RUBRIC_BLOCS} from '../data/quizData';
+import {ASSESSMENT_AXES, QUIZ_META, RATING_SCALE} from '../data/quizData';
 import type {CandidateInfo} from '../types/quiz';
 
 interface WelcomeViewProps {
@@ -21,7 +21,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({initialCandidate, onSta
     e.preventDefault();
     const trimmedName = fullName.trim();
     if (trimmedName.length < 2) {
-      setError('Veuillez saisir le nom du berger (au moins 2 caractères) pour personnaliser le rapport PDF.');
+      setError('Veuillez saisir votre nom complet (au moins 2 caractères) pour personnaliser le bilan PDF.');
       return;
     }
     setError('');
@@ -61,47 +61,57 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({initialCandidate, onSta
           <div className="flex flex-col justify-between lg:col-span-7">
             <div>
               <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold tracking-wider uppercase sm:gap-2.5 sm:text-xs">
-                <span className="bg-[#FFA10A] px-2 py-0.5 font-mono text-[#1B1329]">VOL. 1 &amp; 2</span>
+                <span className="bg-[#FFA10A] px-2 py-0.5 font-mono text-[#1B1329]">
+                  PROJECTION 2027
+                </span>
                 <span className="text-[#FFD17D]">{QUIZ_META.organization}</span>
               </div>
 
-              <p className="mt-2.5 text-[11px] font-medium tracking-[0.16em] text-white/80 uppercase sm:mt-5 sm:text-xs">
-                D’après l’enseignement de l’Apôtre Yvan Castanou
+              <p className="mt-2.5 text-[11px] font-medium tracking-[0.14em] text-white/80 uppercase sm:mt-5 sm:text-xs">
+                À la lumière des 10 Handicaps du Leader (Vol. 1 &amp; 2) · Apôtre Yvan Castanou
               </p>
 
               <h1
-                className="mt-1 font-display text-3xl font-extrabold tracking-tight uppercase italic sm:mt-2 sm:text-5xl lg:text-[54px] lg:leading-[1.02]"
+                className="mt-1 font-display text-3xl font-extrabold tracking-tight uppercase italic sm:mt-2 sm:text-5xl lg:text-[52px] lg:leading-[1.03]"
                 style={{textWrap: 'balance'}}
               >
-                <span className="text-[#FFA10A]">10 Handicaps</span>{' '}
-                <span className="text-white">du Leader</span>
-                <span className="mt-0.5 block font-sans text-base font-semibold tracking-normal normal-case not-italic text-white/95 sm:mt-1 sm:text-2xl">
-                  qui freinent la croissance du ministère
+                <span className="text-[#FFA10A]">Grille d’Auto-Évaluation</span>{' '}
+                <span className="text-white">des Bergers et Pasteurs</span>
+                <span className="mt-1 block font-sans text-sm font-semibold tracking-normal normal-case not-italic text-white/95 sm:mt-1.5 sm:text-xl">
+                  Examen personnel devant Dieu · Barème sur 100 points
                 </span>
               </h1>
 
               <p className="mt-2.5 max-w-xl text-xs leading-relaxed text-white/85 sm:mt-4 sm:text-base">
-                {QUIZ_META.instruction} L’évaluation s’achève par 2 questions personnelles ouvertes et l’exportation automatique de votre relevé PDF.
+                {QUIZ_META.instruction} L’auto-évaluation s’achève par le témoignage ouvert, votre Plan d’Action Pastoral 2027 et l’exportation automatique du bilan PDF.
               </p>
             </div>
 
             {/* Key Metrics Strip (2x2 on mobile, 4-col on sm+) */}
             <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/15 pt-3.5 sm:mt-8 sm:grid-cols-4 sm:gap-4 sm:pt-5">
               <div>
-                <div className="font-mono text-lg font-semibold text-[#FFA10A] tabular-nums sm:text-2xl">25</div>
-                <div className="mt-0.5 text-[11px] text-white/80 sm:text-xs">Questions QCM</div>
+                <div className="font-mono text-lg font-semibold text-[#FFA10A] tabular-nums sm:text-2xl">
+                  25
+                </div>
+                <div className="mt-0.5 text-[11px] text-white/80 sm:text-xs">Critères C1 à C25</div>
               </div>
               <div>
-                <div className="font-mono text-lg font-semibold text-white tabular-nums sm:text-2xl">4 pts</div>
-                <div className="mt-0.5 text-[11px] text-white/80 sm:text-xs">Par réponse</div>
+                <div className="font-mono text-lg font-semibold text-white tabular-nums sm:text-2xl">
+                  0 à 4
+                </div>
+                <div className="mt-0.5 text-[11px] text-white/80 sm:text-xs">Points par critère</div>
               </div>
               <div>
-                <div className="font-mono text-lg font-semibold text-[#FFA10A] tabular-nums sm:text-2xl">/ 100</div>
-                <div className="mt-0.5 text-[11px] text-white/80 sm:text-xs">Note finale</div>
+                <div className="font-mono text-lg font-semibold text-[#FFA10A] tabular-nums sm:text-2xl">
+                  / 100
+                </div>
+                <div className="mt-0.5 text-[11px] text-white/80 sm:text-xs">6 Piliers d’examen</div>
               </div>
               <div>
-                <div className="font-mono text-lg font-semibold text-[#22D3EE] tabular-nums sm:text-2xl">PDF</div>
-                <div className="mt-0.5 text-[11px] text-white/80 sm:text-xs">Export auto</div>
+                <div className="font-mono text-lg font-semibold text-[#22D3EE] tabular-nums sm:text-2xl">
+                  2027
+                </div>
+                <div className="mt-0.5 text-[11px] text-white/80 sm:text-xs">Plan &amp; PDF auto</div>
               </div>
             </div>
           </div>
@@ -130,7 +140,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({initialCandidate, onSta
         </div>
       </section>
 
-      {/* Bottom Split: Identification Form (first on mobile) + 100-Point Rubric */}
+      {/* Bottom Split: Identification Form + 6 Piliers / 100-Point Scale */}
       <div className="mt-6 grid grid-cols-1 items-stretch gap-6 sm:mt-8 sm:gap-8 lg:grid-cols-12">
         {/* Identification Card */}
         <div className="lg:col-span-5">
@@ -146,7 +156,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({initialCandidate, onSta
                     Identification du berger
                   </h2>
                   <p className="mt-0.5 text-xs text-[#5E546E]">
-                    Votre nom figurera sur le relevé de note PDF.
+                    Votre nom figurera sur la fiche bilan et le rapport PDF 2027.
                   </p>
                 </div>
                 <FileDown className="h-5 w-5 shrink-0 text-[#5D338D]" aria-hidden="true" />
@@ -184,7 +194,7 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({initialCandidate, onSta
                     <Square className="mt-0.5 h-4 w-4 shrink-0 text-[#7A6F8E]" aria-hidden="true" />
                   )}
                   <span className="text-xs leading-relaxed text-[#3B314C]">
-                    Télécharger automatiquement le rapport PDF personnalisé dès la fin du questionnaire
+                    Télécharger automatiquement le rapport PDF personnalisé dès la validation du bilan
                   </span>
                 </button>
               </div>
@@ -200,28 +210,39 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({initialCandidate, onSta
               type="submit"
               className="mt-5 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-[#FFA10A] px-5 py-3 text-sm font-bold text-[#1B1329] transition-colors hover:bg-[#E88B00] focus-visible:ring-2 focus-visible:ring-[#5D338D] focus-visible:ring-offset-2 focus-visible:outline-none whitespace-nowrap shrink-0 sm:mt-6"
             >
-              <span>Commencer l’évaluation</span>
+              <span>Commencer mon auto-évaluation</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </button>
           </form>
         </div>
 
-        {/* Rubric Breakdown: Mobile Accordion Cards + Desktop Table */}
+        {/* 6 Piliers & 0–4 Scale Breakdown */}
         <section id="bareme" className="flex flex-col lg:col-span-7">
           <div className="flex h-full flex-col justify-between rounded-xl border border-[#E5E0EE] bg-white p-5 sm:p-8">
             <div>
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <h2 className="font-display text-xl font-bold tracking-wide text-[#5D338D] uppercase sm:text-2xl">
-                    Répartition du barème (100 points)
+                    Synthèse des 6 Piliers &amp; Barème (100 pts)
                   </h2>
                   <p className="mt-0.5 text-xs text-[#5E546E]">
-                    Volume 1 (violet) et Volume 2 (ambre) · 25 QCM + 2 questions ouvertes.
+                    Évaluation sincère de 0 à 4 points par critère · 25 critères + Plan 2027.
                   </p>
                 </div>
                 <div className="hidden font-mono text-xs font-semibold text-[#5D338D] tabular-nums sm:block">
-                  25 QCM · 100 pts
+                  6 Axes · 100 pts
                 </div>
+              </div>
+
+              {/* 0–4 Scale Legend */}
+              <div className="mt-4 grid grid-cols-2 gap-2 rounded-lg border border-[#E5E0EE] bg-[#FAF9FC] p-3 sm:grid-cols-5">
+                {RATING_SCALE.map((item) => (
+                  <div key={item.value} className="text-[11px] leading-snug">
+                    <span className="font-mono font-bold text-[#5D338D]">{item.value}</span>{' '}
+                    <span className="font-semibold text-[#1B1329]">= {item.label}</span>
+                    <div className="text-[10px] text-[#5E546E]">{item.descriptor}</div>
+                  </div>
+                ))}
               </div>
 
               {/* Mobile collapsible trigger */}
@@ -233,8 +254,8 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({initialCandidate, onSta
               >
                 <span>
                   {showMobileRubric
-                    ? 'Masquer le détail des 7 blocs'
-                    : 'Voir le détail du barème (7 blocs · 100 pts)'}
+                    ? 'Masquer les 6 piliers'
+                    : 'Voir les 6 piliers d’auto-évaluation (100 pts)'}
                 </span>
                 <ChevronDown
                   className={`h-4 w-4 transition-transform duration-200 ${
@@ -244,32 +265,28 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({initialCandidate, onSta
                 />
               </button>
 
-              {/* Mobile Stacked Cards (zero horizontal scroll) */}
+              {/* Mobile Stacked Cards */}
               {showMobileRubric && (
                 <div className="mt-3 space-y-2.5 sm:hidden">
-                  {RUBRIC_BLOCS.map((bloc) => (
+                  {ASSESSMENT_AXES.map((axe) => (
                     <div
-                      key={bloc.id}
+                      key={axe.id}
                       className="rounded-lg border border-[#E5E0EE] bg-[#FAF9FC] p-3.5"
                     >
                       <div className="flex items-start justify-between gap-3">
-                        <div className="text-xs font-semibold text-[#1B1329]">{bloc.title}</div>
-                        <span
-                          className={`font-mono text-xs font-bold whitespace-nowrap tabular-nums ${
-                            bloc.volume === 1 ? 'text-[#5D338D]' : 'text-[#B45309]'
-                          }`}
-                        >
-                          {bloc.maxPoints} pts
+                        <div className="text-xs font-semibold text-[#1B1329]">{axe.title}</div>
+                        <span className="font-mono text-xs font-bold text-[#5D338D] whitespace-nowrap tabular-nums">
+                          {axe.maxPoints} pts
                         </span>
                       </div>
-                      <div className="mt-1 text-[11px] text-[#5E546E]">{bloc.competency}</div>
+                      <div className="mt-1 text-[11px] text-[#5E546E]">{axe.handicapAnchor}</div>
                       <div className="mt-1.5 font-mono text-[11px] text-[#5E546E] tabular-nums">
-                        {bloc.questionsLabel}
+                        {axe.criteriaLabel}
                       </div>
                     </div>
                   ))}
                   <div className="flex items-center justify-between rounded-lg bg-[#F3EFF8] px-3.5 py-3 text-xs font-bold text-[#5D338D]">
-                    <span>TOTAL GÉNÉRAL (25 questions)</span>
+                    <span>TOTAL (25 critères · 0 à 4 pts)</span>
                     <span className="font-mono tabular-nums">100 pts</span>
                   </div>
                 </div>
@@ -280,34 +297,30 @@ export const WelcomeView: React.FC<WelcomeViewProps> = ({initialCandidate, onSta
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
                     <tr className="border-b border-[#E5E0EE] bg-[#5D338D] text-white">
-                      <th className="px-3.5 py-2.5 font-semibold">Volume &amp; Thématique</th>
-                      <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap">Questions</th>
-                      <th className="px-3.5 py-2.5 text-right font-semibold whitespace-nowrap">Points</th>
+                      <th className="px-3.5 py-2.5 font-semibold">Pilier &amp; Ancrage dans le livre</th>
+                      <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap">Critères</th>
+                      <th className="px-3.5 py-2.5 text-right font-semibold whitespace-nowrap">Max</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E5E0EE]">
-                    {RUBRIC_BLOCS.map((bloc) => (
-                      <tr key={bloc.id} className="hover:bg-[#FAF9FC]">
+                    {ASSESSMENT_AXES.map((axe) => (
+                      <tr key={axe.id} className="hover:bg-[#FAF9FC]">
                         <td className="px-3.5 py-2.5">
-                          <div className="font-medium text-[#1B1329]">{bloc.title}</div>
-                          <div className="mt-0.5 text-xs text-[#5E546E]">{bloc.competency}</div>
+                          <div className="font-medium text-[#1B1329]">{axe.title}</div>
+                          <div className="mt-0.5 text-xs text-[#5E546E]">{axe.handicapAnchor}</div>
                         </td>
                         <td className="px-3.5 py-2.5 font-mono text-xs text-[#5E546E] whitespace-nowrap tabular-nums">
-                          {bloc.questionsLabel}
+                          {axe.criteriaLabel}
                         </td>
-                        <td
-                          className={`px-3.5 py-2.5 text-right font-mono font-semibold whitespace-nowrap tabular-nums ${
-                            bloc.volume === 1 ? 'text-[#5D338D]' : 'text-[#B45309]'
-                          }`}
-                        >
-                          {bloc.maxPoints} pts
+                        <td className="px-3.5 py-2.5 text-right font-mono font-semibold text-[#5D338D] whitespace-nowrap tabular-nums">
+                          {axe.maxPoints} pts
                         </td>
                       </tr>
                     ))}
                     <tr className="bg-[#F3EFF8] font-semibold text-[#1B1329]">
-                      <td className="px-3.5 py-2.5">TOTAL GÉNÉRAL (VOLUMES 1 &amp; 2)</td>
+                      <td className="px-3.5 py-2.5">TOTAL DE MON AUTO-ÉVALUATION</td>
                       <td className="px-3.5 py-2.5 font-mono text-xs whitespace-nowrap tabular-nums">
-                        25 questions
+                        25 critères (0 à 4 pts)
                       </td>
                       <td className="px-3.5 py-2.5 text-right font-mono text-[#5D338D] whitespace-nowrap tabular-nums">
                         100 pts

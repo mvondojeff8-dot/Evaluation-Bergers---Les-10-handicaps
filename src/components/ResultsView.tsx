@@ -1,6 +1,11 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {CheckCircle2, Download, RotateCcw, Share2, XCircle} from 'lucide-react';
-import {OPEN_ENDED_QUESTIONS, QUIZ_QUESTIONS} from '../data/quizData';
+import {AlertTriangle, CheckCircle2, Download, RotateCcw, Share2} from 'lucide-react';
+import {
+  ASSESSMENT_CRITERIA,
+  INTERPRETATION_TIERS,
+  QUIZ_META,
+  getRatingItem,
+} from '../data/quizData';
 import type {EvaluationResult} from '../types/quiz';
 import {
   canSharePdfFiles,
@@ -13,7 +18,7 @@ interface ResultsViewProps {
   onRestartForNewUser: () => void;
 }
 
-type ReviewFilter = 'all' | 'correct' | 'incorrect';
+type CriteriaFilter = 'all' | 'acquired' | 'work';
 
 function formatDuration(totalSeconds: number): string {
   const mins = Math.floor(totalSeconds / 60);
@@ -22,7 +27,7 @@ function formatDuration(totalSeconds: number): string {
 }
 
 export const ResultsView: React.FC<ResultsViewProps> = ({result, onRestartForNewUser}) => {
-  const [filter, setFilter] = useState<ReviewFilter>('all');
+  const [filter, setFilter] = useState<CriteriaFilter>('all');
   const [exportedFilename, setExportedFilename] = useState<string | null>(null);
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
   const hasTriggeredAutoExport = useRef(false);
@@ -51,14 +56,19 @@ export const ResultsView: React.FC<ResultsViewProps> = ({result, onRestartForNew
     }
   };
 
-  const filteredQuestions = QUIZ_QUESTIONS.filter((q) => {
-    const isCorrect = result.answers[q.id] === q.correctAnswer;
-    if (filter === 'correct') return isCorrect;
-    if (filter === 'incorrect') return !isCorrect;
+  const lowAxes = result.axeBreakdown.filter((item) => item.percentage < 75);
+  const acquiredCount = ASSESSMENT_CRITERIA.filter(
+    (c) => (result.ratings[c.id] ?? 0) >= 3
+  ).length;
+  const toWorkCount = ASSESSMENT_CRITERIA.length - acquiredCount;
+
+  const filteredCriteria = ASSESSMENT_CRITERIA.filter((c) => {
+    const score = result.ratings[c.id] ?? 0;
+    if (filter === 'acquired') return score >= 3;
+    if (filter === 'work') return score < 3;
     return true;
   });
 
-  const incorrectCount = result.totalQuestions - result.correctCount;
   const completedDateFormatted = new Date(result.completedAt).toLocaleString('fr-FR', {
     day: '2-digit',
     month: 'long',
@@ -118,7 +128,9 @@ export const ResultsView: React.FC<ResultsViewProps> = ({result, onRestartForNew
         <div className="grid grid-cols-1 items-center gap-6 sm:gap-8 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#5E546E]">
-              <span className="font-semibold text-[#B45309] uppercase">Bilan officiel d’évaluation</span>
+              <span className="font-semibold text-[#B45309] uppercase">
+                Bilan Pastoral · Projection 2027
+              </span>
               <span aria-hidden="true">·</span>
               <span>{completedDateFormatted}</span>
               <span aria-hidden="true">·</span>
@@ -131,11 +143,23 @@ export const ResultsView: React.FC<ResultsViewProps> = ({result, onRestartForNew
 
             <div className="mt-4 border-t border-[#E5E0EE] pt-4">
               <div className="text-sm font-semibold text-[#5D338D]">
-                Appréciation : {result.appreciation.label}
+                Diagnostic spirituel : {result.interpretation.diagnostic}
               </div>
               <p className="mt-1 max-w-2xl text-sm leading-relaxed text-[#5E546E]">
-                {result.appreciation.summary}
+                {result.interpretation.orientation2027}
               </p>
+
+              {lowAxes.length > 0 && (
+                <div className="mt-3 flex items-start gap-2 rounded-lg border border-[#FFA10A]/50 bg-[#FFF8EB] px-3.5 py-2.5 text-xs text-[#7C3A00]">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B45309]" aria-hidden="true" />
+                  <div>
+                    <span className="font-semibold">
+                      Axe{lowAxes.length > 1 ? 's' : ''} en dessous de 75 % :
+                    </span>{' '}
+                    {lowAxes.map((a) => `${a.axe.shortTitle} (${a.percentage}%)`).join(' · ')}
+                  </div>
+                </div>
+              )}
             </div>
 
             {/* Action Buttons */}
@@ -146,7 +170,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({result, onRestartForNew
                 className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#FFA10A] px-5 py-2.5 text-sm font-bold text-[#1B1329] transition-colors hover:bg-[#E88B00] whitespace-nowrap shrink-0"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
-                <span>Exporter les résultats en PDF</span>
+                <span>Exporter le bilan PDF</span>
               </button>
 
               {supportsFileShare && (
@@ -166,7 +190,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({result, onRestartForNew
                 className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border border-[#D4CCE0] bg-white px-4 py-2.5 text-sm font-medium text-[#3B314C] transition-colors hover:bg-[#FAF9FC] whitespace-nowrap shrink-0"
               >
                 <RotateCcw className="h-4 w-4" aria-hidden="true" />
-                <span>Évaluer un autre berger</span>
+                <span>Nouvelle auto-évaluation</span>
               </button>
             </div>
           </div>
@@ -187,7 +211,7 @@ export const ResultsView: React.FC<ResultsViewProps> = ({result, onRestartForNew
 
               <div className="relative">
                 <div className="text-xs font-semibold tracking-wider text-white/80 uppercase">
-                  Note finale sur 100
+                  Score global obtenu
                 </div>
                 <div className="mt-2 flex items-baseline gap-2">
                   <span className="font-mono text-5xl font-semibold tracking-tight text-[#FFA10A] tabular-nums">
@@ -195,21 +219,23 @@ export const ResultsView: React.FC<ResultsViewProps> = ({result, onRestartForNew
                   </span>
                   <span className="font-mono text-xl text-white/75 tabular-nums">/ 100</span>
                 </div>
-                <div className="mt-2 font-mono text-sm text-white/90 tabular-nums">
-                  {result.correctCount} / {result.totalQuestions} bonnes réponses
+                <div className="mt-2 text-sm font-semibold text-white">
+                  {result.interpretation.diagnostic}
                 </div>
 
                 <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/15 pt-4 text-xs">
-                  {result.volumeBreakdown.map((vol) => (
-                    <div key={vol.volume}>
-                      <div className={vol.volume === 1 ? 'text-[#22D3EE]' : 'text-[#FFA10A]'}>
-                        Volume {vol.volume}
-                      </div>
-                      <div className="mt-0.5 font-mono font-semibold text-white tabular-nums">
-                        {vol.earnedPoints} / {vol.maxPoints} pts
-                      </div>
+                  <div>
+                    <div className="text-[#22D3EE]">Critères acquis (3-4)</div>
+                    <div className="mt-0.5 font-mono font-semibold text-white tabular-nums">
+                      {acquiredCount} / {ASSESSMENT_CRITERIA.length}
                     </div>
-                  ))}
+                  </div>
+                  <div>
+                    <div className="text-[#FFA10A]">À travailler (0-2)</div>
+                    <div className="mt-0.5 font-mono font-semibold text-white tabular-nums">
+                      {toWorkCount} / {ASSESSMENT_CRITERIA.length}
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -217,49 +243,52 @@ export const ResultsView: React.FC<ResultsViewProps> = ({result, onRestartForNew
         </div>
       </section>
 
-      {/* Breakdown by Bloc: Mobile Stacked Cards + Desktop Table */}
+      {/* Section 1: 6 Piliers Breakdown */}
       <section className="mt-8">
         <h2 className="font-display text-xl font-bold tracking-wide text-[#5D338D] uppercase sm:text-2xl">
-          Détail des points par volume et par handicap
+          1. Synthèse des 6 Piliers d’Auto-Évaluation (100 points)
         </h2>
 
-        {/* Mobile Stacked Breakdown Cards */}
+        {/* Mobile Stacked Cards */}
         <div className="mt-4 space-y-3 sm:hidden">
-          {result.blocBreakdown.map((item) => (
-            <div
-              key={item.bloc.id}
-              className="rounded-xl border border-[#E5E0EE] bg-white p-4"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="text-sm font-semibold text-[#1B1329]">{item.bloc.title}</div>
-                <span
-                  className={`font-mono text-sm font-bold whitespace-nowrap tabular-nums ${
-                    item.bloc.volume === 1 ? 'text-[#5D338D]' : 'text-[#B45309]'
-                  }`}
-                >
-                  {item.earnedPoints}/{item.bloc.maxPoints} pts
-                </span>
-              </div>
-              <div className="mt-1 text-xs text-[#5E546E]">{item.bloc.competency}</div>
-              <div className="mt-3 flex items-center gap-3">
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#ECE8F4]">
-                  <div
-                    className={`h-full ${
-                      item.percentage >= 75
-                        ? 'bg-[#047857]'
-                        : item.percentage >= 50
-                          ? 'bg-[#FFA10A]'
-                          : 'bg-[#B91C1C]'
-                    }`}
-                    style={{width: `${item.percentage}%`}}
-                  />
+          {result.axeBreakdown.map((item) => {
+            const isBelow75 = item.percentage < 75;
+            return (
+              <div
+                key={item.axe.id}
+                className="rounded-xl border border-[#E5E0EE] bg-white p-4"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="text-sm font-semibold text-[#1B1329]">{item.axe.title}</div>
+                  <span className="font-mono text-sm font-bold text-[#5D338D] whitespace-nowrap tabular-nums">
+                    {item.earnedPoints}/{item.axe.maxPoints} pts
+                  </span>
                 </div>
-                <span className="font-mono text-xs text-[#5E546E] tabular-nums">
-                  {item.correctCount}/{item.totalCount} · {item.percentage}%
-                </span>
+                <div className="mt-1 text-xs text-[#5E546E]">{item.axe.handicapAnchor}</div>
+                <div className="mt-3 flex items-center gap-3">
+                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#ECE8F4]">
+                    <div
+                      className={`h-full ${
+                        item.percentage >= 75
+                          ? 'bg-[#047857]'
+                          : item.percentage >= 50
+                            ? 'bg-[#FFA10A]'
+                            : 'bg-[#B91C1C]'
+                      }`}
+                      style={{width: `${item.percentage}%`}}
+                    />
+                  </div>
+                  <span
+                    className={`font-mono text-xs tabular-nums ${
+                      isBelow75 ? 'font-bold text-[#B45309]' : 'text-[#047857]'
+                    }`}
+                  >
+                    {item.percentage}%
+                  </span>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
         {/* Desktop Table */}
@@ -267,98 +296,180 @@ export const ResultsView: React.FC<ResultsViewProps> = ({result, onRestartForNew
           <table className="w-full border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-[#E5E0EE] bg-[#5D338D] text-xs font-semibold text-white">
-                <th className="px-4 py-3">Volume &amp; Thématique</th>
-                <th className="px-4 py-3 text-center whitespace-nowrap">Réussite</th>
-                <th className="px-4 py-3 text-right whitespace-nowrap">Points obtenus</th>
-                <th className="w-44 px-4 py-3">Progression</th>
+                <th className="px-4 py-3">Pilier &amp; Ancrage dans le livre</th>
+                <th className="px-4 py-3 whitespace-nowrap">Critères</th>
+                <th className="px-4 py-3 text-right whitespace-nowrap">Mon Score</th>
+                <th className="w-48 px-4 py-3">Maîtrise (seuil 75 %)</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E5E0EE]">
-              {result.blocBreakdown.map((item) => (
-                <tr key={item.bloc.id} className="hover:bg-[#FAF9FC]">
-                  <td className="px-4 py-3">
-                    <div className="font-medium text-[#1B1329]">{item.bloc.title}</div>
-                    <div className="mt-0.5 text-xs text-[#5E546E]">{item.bloc.competency}</div>
-                  </td>
-                  <td className="px-4 py-3 text-center font-mono text-xs text-[#5E546E] tabular-nums whitespace-nowrap">
-                    {item.correctCount} / {item.totalCount}
-                  </td>
-                  <td
-                    className={`px-4 py-3 text-right font-mono font-semibold tabular-nums whitespace-nowrap ${
-                      item.bloc.volume === 1 ? 'text-[#5D338D]' : 'text-[#B45309]'
-                    }`}
-                  >
-                    {item.earnedPoints} / {item.bloc.maxPoints} pts
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-2.5">
-                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#ECE8F4]">
-                        <div
-                          className={`h-full ${
-                            item.percentage >= 75
-                              ? 'bg-[#047857]'
-                              : item.percentage >= 50
-                                ? 'bg-[#FFA10A]'
-                                : 'bg-[#B91C1C]'
+              {result.axeBreakdown.map((item) => {
+                const isBelow75 = item.percentage < 75;
+                return (
+                  <tr key={item.axe.id} className="hover:bg-[#FAF9FC]">
+                    <td className="px-4 py-3">
+                      <div className="font-medium text-[#1B1329]">{item.axe.title}</div>
+                      <div className="mt-0.5 text-xs text-[#5E546E]">{item.axe.handicapAnchor}</div>
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-[#5E546E] whitespace-nowrap tabular-nums">
+                      {item.axe.criteriaLabel}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono font-semibold text-[#5D338D] tabular-nums whitespace-nowrap">
+                      {item.earnedPoints} / {item.axe.maxPoints} pts
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2.5">
+                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-[#ECE8F4]">
+                          <div
+                            className={`h-full ${
+                              item.percentage >= 75
+                                ? 'bg-[#047857]'
+                                : item.percentage >= 50
+                                  ? 'bg-[#FFA10A]'
+                                  : 'bg-[#B91C1C]'
+                            }`}
+                            style={{width: `${item.percentage}%`}}
+                          />
+                        </div>
+                        <span
+                          className={`w-10 text-right font-mono text-xs tabular-nums ${
+                            isBelow75 ? 'font-bold text-[#B45309]' : 'font-semibold text-[#047857]'
                           }`}
-                          style={{width: `${item.percentage}%`}}
-                        />
+                        >
+                          {item.percentage}%
+                        </span>
                       </div>
-                      <span className="w-9 text-right font-mono text-xs text-[#5E546E] tabular-nums">
-                        {item.percentage}%
-                      </span>
-                    </div>
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       </section>
 
-      {/* Personal Self-Evaluation (Open-Ended Questions) */}
+      {/* Section 2: Réflexion Ouverte & Plan d'Action Pastoral 2027 */}
       <section className="mt-10">
-        <div>
-          <h2 className="font-display text-xl font-bold tracking-wide text-[#5D338D] uppercase sm:text-2xl">
-            Évaluation personnelle du berger (Réponses ouvertes)
-          </h2>
-          <p className="mt-1 text-sm text-[#5E546E]">
-            Auto-diagnostic et engagements personnels (hors barème sur 100, inclus dans le rapport PDF).
-          </p>
-        </div>
+        <h2 className="font-display text-xl font-bold tracking-wide text-[#5D338D] uppercase sm:text-2xl">
+          2. Réflexion Ouverte &amp; Plan d’Action Pastoral 2027
+        </h2>
 
-        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {OPEN_ENDED_QUESTIONS.map((oq) => {
-            const answerText = (result.openAnswers[oq.id] ?? '').trim();
+        <article className="mt-4 rounded-xl border border-[#E5E0EE] bg-white p-5 sm:p-6">
+          <div className="text-xs font-semibold text-[#B45309]">
+            Question de Réflexion Ouverte (Témoignage &amp; Impact)
+          </div>
+          <h3 className="mt-1 text-sm font-semibold text-[#1B1329] sm:text-base">
+            {QUIZ_META.openQuestionPrompt}
+          </h3>
+          <div className="mt-3 rounded-lg border border-[#E5E0EE] bg-[#FAF9FC] p-4 text-sm leading-relaxed text-[#3B314C] whitespace-pre-wrap">
+            {result.plan2027.testimonyAnswer.trim() || 'Aucune réponse saisie.'}
+          </div>
+        </article>
+
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="rounded-xl border border-[#E5E0EE] bg-white p-5">
+            <div className="text-xs font-bold text-[#5D338D] uppercase">
+              1. Mes 2 handicaps majeurs identifiés
+            </div>
+            <ul className="mt-3 space-y-2 text-sm text-[#3B314C]">
+              <li className="rounded-lg bg-[#FAF9FC] px-3 py-2">
+                {result.plan2027.handicap1.trim() || 'Non renseigné'}
+              </li>
+              <li className="rounded-lg bg-[#FAF9FC] px-3 py-2">
+                {result.plan2027.handicap2.trim() || 'Non renseigné'}
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-xl border border-[#E5E0EE] bg-white p-5">
+            <div className="text-xs font-bold text-[#5D338D] uppercase">
+              2. Mes 3 résolutions concrètes pour 2027
+            </div>
+            <ol className="mt-3 space-y-2 text-sm text-[#3B314C]">
+              <li className="rounded-lg bg-[#FAF9FC] px-3 py-2">
+                <span className="font-mono font-bold text-[#5D338D]">1.</span>{' '}
+                {result.plan2027.resolution1.trim() || 'Non renseignée'}
+              </li>
+              <li className="rounded-lg bg-[#FAF9FC] px-3 py-2">
+                <span className="font-mono font-bold text-[#5D338D]">2.</span>{' '}
+                {result.plan2027.resolution2.trim() || 'Non renseignée'}
+              </li>
+              <li className="rounded-lg bg-[#FAF9FC] px-3 py-2">
+                <span className="font-mono font-bold text-[#5D338D]">3.</span>{' '}
+                {result.plan2027.resolution3.trim() || 'Non renseignée'}
+              </li>
+            </ol>
+          </div>
+
+          <div className="rounded-xl border border-[#E5E0EE] bg-white p-5">
+            <div className="text-xs font-bold text-[#5D338D] uppercase">
+              3. Redevabilité &amp; suivi pastoral
+            </div>
+            <div className="mt-3 space-y-3 text-sm">
+              <div className="rounded-lg bg-[#FAF9FC] px-3 py-2.5">
+                <div className="text-xs text-[#5E546E]">Père / Mentor de suivi</div>
+                <div className="mt-0.5 font-semibold text-[#1B1329]">
+                  {result.plan2027.mentorName.trim() || 'Non renseigné'}
+                </div>
+              </div>
+              <div className="rounded-lg bg-[#FAF9FC] px-3 py-2.5">
+                <div className="text-xs text-[#5E546E]">Date de réévaluation</div>
+                <div className="mt-0.5 font-semibold text-[#1B1329]">
+                  {result.plan2027.reevaluationDate.trim() || 'Non renseignée'}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 3: Grille d'Interprétation officielle */}
+      <section className="mt-10">
+        <h2 className="font-display text-xl font-bold tracking-wide text-[#5D338D] uppercase sm:text-2xl">
+          3. Grille d’Interprétation officielle
+        </h2>
+
+        <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {INTERPRETATION_TIERS.map((tier) => {
+            const isActive = tier.id === result.interpretation.id;
             return (
-              <article
-                key={oq.id}
-                className="flex flex-col justify-between rounded-xl border border-[#E5E0EE] bg-white p-5 sm:p-6"
+              <div
+                key={tier.id}
+                className={`rounded-xl border p-4 transition-colors ${
+                  isActive
+                    ? 'border-[#5D338D] bg-[#F3EFF8]'
+                    : 'border-[#E5E0EE] bg-white'
+                }`}
               >
-                <div>
-                  <div className="text-xs font-semibold text-[#B45309]">{oq.title}</div>
-                  <h3 className="mt-1.5 text-sm font-semibold leading-relaxed text-[#1B1329]">
-                    {oq.prompt}
-                  </h3>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-bold text-[#5D338D]">
+                    {tier.rangeLabel}
+                  </span>
+                  {isActive && (
+                    <span className="font-mono text-[11px] font-bold text-[#B45309] uppercase">
+                      Votre profil
+                    </span>
+                  )}
                 </div>
-                <div className="mt-4 rounded-lg border border-[#E5E0EE] bg-[#FAF9FC] p-4 text-sm leading-relaxed text-[#3B314C] whitespace-pre-wrap">
-                  {answerText || 'Aucune réponse saisie.'}
-                </div>
-              </article>
+                <div className="mt-1.5 text-sm font-bold text-[#1B1329]">{tier.diagnostic}</div>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#5E546E]">
+                  {tier.orientation2027}
+                </p>
+              </div>
             );
           })}
         </div>
       </section>
 
-      {/* Detailed Correction Grid */}
+      {/* Section 4: Détail des 25 Critères */}
       <section className="mt-10">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
             <h2 className="font-display text-xl font-bold tracking-wide text-[#5D338D] uppercase sm:text-2xl">
-              Grille de correction et justifications (Q1 à Q25)
+              4. Détail des 25 Critères (C1 à C25)
             </h2>
             <p className="mt-1 text-sm text-[#5E546E]">
-              Correspondance exacte avec les résumés des Volumes 1 et 2.
+              Auto-notation personnelle sur l’échelle de 0 à 4 points.
             </p>
           </div>
 
@@ -372,116 +483,77 @@ export const ResultsView: React.FC<ResultsViewProps> = ({result, onRestartForNew
                   : 'text-[#5E546E] hover:text-[#1B1329]'
               }`}
             >
-              Toutes ({result.totalQuestions})
+              Tous ({ASSESSMENT_CRITERIA.length})
             </button>
             <button
               type="button"
-              onClick={() => setFilter('correct')}
+              onClick={() => setFilter('acquired')}
               className={`min-h-[38px] flex-1 rounded-md px-2 py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 sm:flex-initial sm:px-3 sm:text-xs ${
-                filter === 'correct'
+                filter === 'acquired'
                   ? 'bg-white text-[#047857] shadow-xs'
                   : 'text-[#5E546E] hover:text-[#1B1329]'
               }`}
             >
-              Correctes ({result.correctCount})
+              Acquis · 3-4 ({acquiredCount})
             </button>
             <button
               type="button"
-              onClick={() => setFilter('incorrect')}
+              onClick={() => setFilter('work')}
               className={`min-h-[38px] flex-1 rounded-md px-2 py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 sm:flex-initial sm:px-3 sm:text-xs ${
-                filter === 'incorrect'
-                  ? 'bg-white text-[#B91C1C] shadow-xs'
+                filter === 'work'
+                  ? 'bg-white text-[#B45309] shadow-xs'
                   : 'text-[#5E546E] hover:text-[#1B1329]'
               }`}
             >
-              À revoir ({incorrectCount})
+              À travailler · 0-2 ({toWorkCount})
             </button>
           </div>
         </div>
 
-        <div className="mt-5 space-y-4">
-          {filteredQuestions.length === 0 ? (
+        <div className="mt-5 space-y-3.5">
+          {filteredCriteria.length === 0 ? (
             <div className="rounded-xl border border-[#E5E0EE] bg-white p-8 text-center text-sm text-[#5E546E]">
-              Aucune question dans cette catégorie.
+              Aucun critère dans cette catégorie.
             </div>
           ) : (
-            filteredQuestions.map((q) => {
-              const userChoice = result.answers[q.id];
-              const isCorrect = userChoice === q.correctAnswer;
-              const userOption = q.options.find((o) => o.letter === userChoice);
-              const correctOption = q.options.find((o) => o.letter === q.correctAnswer);
+            filteredCriteria.map((c) => {
+              const score = result.ratings[c.id];
+              const scaleItem = getRatingItem(score);
+              const scoreValue = score ?? 0;
+              const scoreTone =
+                scoreValue >= 3
+                  ? 'text-[#047857]'
+                  : scoreValue === 2
+                    ? 'text-[#B45309]'
+                    : 'text-[#B91C1C]';
 
               return (
                 <article
-                  key={q.id}
-                  className="rounded-xl border border-[#E5E0EE] bg-white p-4 sm:p-6"
+                  key={c.id}
+                  className="rounded-xl border border-[#E5E0EE] bg-white p-4 sm:p-5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2.5">
                     <div className="flex flex-wrap items-center gap-2 text-xs text-[#5E546E]">
-                      <span className="font-mono font-semibold text-[#5D338D] tabular-nums">
-                        Question {q.id}
+                      <span className="font-mono font-bold text-[#5D338D] tabular-nums">
+                        {c.code}
                       </span>
                       <span aria-hidden="true">·</span>
-                      <span
-                        className={
-                          q.volume === 1 ? 'font-medium text-[#5D338D]' : 'font-medium text-[#B45309]'
-                        }
-                      >
-                        Volume {q.volume}
-                      </span>
+                      <span className="font-medium text-[#1B1329]">{c.axeTitle}</span>
                       <span aria-hidden="true">·</span>
-                      <span>{q.handicapTitle}</span>
+                      <span>{c.handicapRef}</span>
                     </div>
 
-                    <div
-                      className={`inline-flex items-center gap-1.5 font-mono text-xs font-semibold tabular-nums ${
-                        isCorrect ? 'text-[#047857]' : 'text-[#B91C1C]'
-                      }`}
-                    >
-                      {isCorrect ? (
-                        <>
-                          <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                          <span>Correct · +{q.points} pts</span>
-                        </>
-                      ) : (
-                        <>
-                          <XCircle className="h-4 w-4" aria-hidden="true" />
-                          <span>Incorrect · 0 pt</span>
-                        </>
-                      )}
+                    <div className={`font-mono text-xs font-bold tabular-nums ${scoreTone}`}>
+                      {score !== undefined ? `${score} / 4` : 'Non noté'}
+                      {scaleItem ? ` · ${scaleItem.label} (${scaleItem.descriptor})` : ''}
                     </div>
                   </div>
 
-                  <h3 className="mt-3 text-base font-semibold text-[#1B1329]">{q.prompt}</h3>
-
-                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <div
-                      className={`rounded-lg border p-3 text-sm ${
-                        isCorrect
-                          ? 'border-[#047857]/25 bg-[#ECFDF5]/60 text-[#065F46]'
-                          : 'border-[#B91C1C]/25 bg-[#FEF2F2]/70 text-[#991B1B]'
-                      }`}
-                    >
-                      <div className="text-xs font-semibold">
-                        Votre réponse ({userChoice ?? 'Aucune'})
-                      </div>
-                      <div className="mt-1 leading-relaxed">
-                        {userOption ? userOption.text : 'Aucune option sélectionnée'}
-                      </div>
-                    </div>
-
-                    {!isCorrect && (
-                      <div className="rounded-lg border border-[#047857]/25 bg-[#ECFDF5]/60 p-3 text-sm text-[#065F46]">
-                        <div className="text-xs font-semibold">
-                          Réponse attendue ({q.correctAnswer})
-                        </div>
-                        <div className="mt-1 leading-relaxed">{correctOption?.text}</div>
-                      </div>
-                    )}
-                  </div>
-
-                  <p className="mt-3 border-t border-[#E5E0EE] pt-3 text-xs leading-relaxed text-[#5E546E]">
-                    <strong className="text-[#1B1329]">Justification :</strong> {q.justification}
+                  <h3 className="mt-2.5 text-sm font-bold text-[#1B1329] sm:text-base">
+                    {c.title}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-[#5E546E] sm:text-sm">
+                    {c.description}
                   </p>
                 </article>
               );

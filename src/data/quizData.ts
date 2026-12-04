@@ -1,633 +1,437 @@
 import type {
+  AssessmentAxe,
+  AssessmentCriterion,
   CandidateInfo,
   EvaluationResult,
-  OpenEndedQuestion,
-  OptionLetter,
-  QuizQuestion,
-  RubricBloc,
+  InterpretationTier,
+  PastoralPlan2027,
+  RatingScaleItem,
+  RatingValue,
 } from '../types/quiz';
 
 export const QUIZ_META = {
-  organization: 'RÉSEAU ICC YAOUNDÉ — ÉVALUATION DES BERGERS',
-  title: 'Quiz : Les 10 Handicaps du Leader qui freinent la croissance du ministère (Vol. 1 & 2)',
-  subtitle: "Support d'évaluation fidèle aux résumés de l'enseignement de l'Apôtre Yvan Castanou — Barème total sur 100 points",
+  organization: 'RÉSEAU ICC YAOUNDÉ — BILAN PASTORAL DE FIN D’ANNÉE & PROJECTION 2027',
+  title: 'Grille d’Auto-Évaluation des Bergers et Pasteurs',
+  subtitle:
+    'Examen personnel devant Dieu à la lumière des 10 Handicaps du Leader (Vol. 1 & 2) de l’Apôtre Yvan Castanou — Barème sur 100 points',
   instruction:
-    "Ce questionnaire complet couvre les 10 handicaps (Volumes 1 et 2) à travers 25 questions à choix unique (QCM) notées à 4 points chacune, pour un total de 100 points.",
-  pointsPerQuestion: 4,
-  totalQuestions: 25,
+    'Cette auto-évaluation n’est pas un examen théorique, mais un miroir spirituel sincère (Hébreux 10:22) pour dresser le bilan de votre service en cette fin d’année et préparer votre montée en dimension pour 2027.',
+  openQuestionPrompt: 'Que penses-tu que l’église a comme témoignage de toi ?',
+  totalCriteria: 25,
   maxScore: 100,
 };
 
-export const RUBRIC_BLOCS: RubricBloc[] = [
+export const RATING_SCALE: RatingScaleItem[] = [
+  {value: 0, label: 'Jamais', descriptor: 'Handicap actif'},
+  {value: 1, label: 'Rarement', descriptor: 'Faible'},
+  {value: 2, label: 'Irrégulier', descriptor: 'En progrès'},
+  {value: 3, label: 'Souvent', descriptor: 'Acquis'},
+  {value: 4, label: 'Constamment', descriptor: 'Style de vie établi'},
+];
+
+export const ASSESSMENT_AXES: AssessmentAxe[] = [
   {
-    id: 'vol1-h1',
-    volume: 1,
-    title: 'Vol. 1 — Handicap 1 : Mauvais leadership (conduire vs construire)',
-    questionsLabel: 'Q1 à Q4 (4 questions)',
-    questionIds: [1, 2, 3, 4],
+    id: 'axe-1',
+    title: 'Axe 1 : Leadership Bâtisseur',
+    shortTitle: 'Axe 1 · Bâtisseur',
+    handicapAnchor: 'Handicap 1 — Conduire au lieu de construire',
+    criteriaLabel: 'C1 à C4 (4 critères)',
+    criterionIds: [1, 2, 3, 4],
     maxPoints: 16,
-    competency: 'Motivations du conducteur, vies transformées et intercession',
   },
   {
-    id: 'vol1-h2',
-    volume: 1,
-    title: 'Vol. 1 — Handicap 2 : Faible qualité de la vie de prière',
-    questionsLabel: 'Q5 à Q7 (3 questions)',
-    questionIds: [5, 6, 7],
+    id: 'axe-2',
+    title: 'Axe 2 : Vie de Prière & Intimité',
+    shortTitle: 'Axe 2 · Prière',
+    handicapAnchor: 'Handicap 2 — Faible qualité de la vie de prière',
+    criteriaLabel: 'C5 à C8 (4 critères)',
+    criterionIds: [5, 6, 7, 8],
+    maxPoints: 16,
+  },
+  {
+    id: 'axe-3',
+    title: 'Axe 3 : Consécration, Foi & Sacrifice',
+    shortTitle: 'Axe 3 · Sacrifice',
+    handicapAnchor: 'Handicaps 3 & 4 — Excuses & Refus de payer le prix',
+    criteriaLabel: 'C9 à C13 (5 critères)',
+    criterionIds: [9, 10, 11, 12, 13],
+    maxPoints: 20,
+  },
+  {
+    id: 'axe-4',
+    title: 'Axe 4 : Sagesse, Caractère & Intégrité',
+    shortTitle: 'Axe 4 · Sagesse',
+    handicapAnchor: 'Handicaps 7 & 8 — Dettes spirituelles & Manque de sagesse',
+    criteriaLabel: 'C14 à C18 (5 critères)',
+    criterionIds: [14, 15, 16, 17, 18],
+    maxPoints: 20,
+  },
+  {
+    id: 'axe-5',
+    title: 'Axe 5 : Honneur aux Pères & Alignement',
+    shortTitle: 'Axe 5 · Alignement',
+    handicapAnchor: 'Handicaps 5, 6 & 9 — Timing, Place & Grâces des pères',
+    criteriaLabel: 'C19 à C22 (4 critères)',
+    criterionIds: [19, 20, 21, 22],
+    maxPoints: 16,
+  },
+  {
+    id: 'axe-6',
+    title: 'Axe 6 : Discipolat & Reproduction',
+    shortTitle: 'Axe 6 · Reproduction',
+    handicapAnchor: 'Handicap 10 — Priorité à la reproduction',
+    criteriaLabel: 'C23 à C25 (3 critères)',
+    criterionIds: [23, 24, 25],
     maxPoints: 12,
-    competency: 'Intimité avec Dieu, obsession quotidienne et confession rapide',
-  },
-  {
-    id: 'vol1-h3',
-    volume: 1,
-    title: 'Vol. 1 — Handicap 3 : Les excuses',
-    questionsLabel: 'Q8 à Q10 (3 questions)',
-    questionIds: [8, 9, 10],
-    maxPoints: 12,
-    competency: "Forteresse de l'excuse, vision vs provision et regard sur les jeunes",
-  },
-  {
-    id: 'vol1-h4',
-    volume: 1,
-    title: 'Vol. 1 — Handicap 4 : Le refus de payer le prix',
-    questionsLabel: 'Q11 à Q13 (3 questions)',
-    questionIds: [11, 12, 13],
-    maxPoints: 12,
-    competency: "Effort, humilité, transfert d'onction et persévérance face à l'ingratitude",
-  },
-  {
-    id: 'vol2-h5-6',
-    volume: 2,
-    title: 'Vol. 2 — Handicaps 5 & 6 : Timing divin & Positionnement',
-    questionsLabel: 'Q14 à Q17 (4 questions)',
-    questionIds: [14, 15, 16, 17],
-    maxPoints: 16,
-    competency: 'Temps de Dieu, préparation, fidélité et assignation à la bonne place',
-  },
-  {
-    id: 'vol2-h7-8',
-    volume: 2,
-    title: 'Vol. 2 — Handicaps 7 & 8 : Dettes spirituelles & Sagesse',
-    questionsLabel: 'Q18 à Q21 (4 questions)',
-    questionIds: [18, 19, 20, 21],
-    maxPoints: 16,
-    competency: '7 dettes spirituelles, distinction sagesse/connaissance et attitudes sages',
-  },
-  {
-    id: 'vol2-h9-10',
-    volume: 2,
-    title: 'Vol. 2 — Handicaps 9 & 10 : Grâces des pères & Reproduction',
-    questionsLabel: 'Q22 à Q25 (4 questions)',
-    questionIds: [22, 23, 24, 25],
-    maxPoints: 16,
-    competency: 'Héritage des pères, manteaux spirituels et formation de successeurs',
   },
 ];
 
-export const QUIZ_QUESTIONS: QuizQuestion[] = [
+export const ASSESSMENT_CRITERIA: AssessmentCriterion[] = [
+  // Axe 1
   {
     id: 1,
-    volume: 1,
-    handicapNumber: 1,
-    handicapTitle: 'Handicap 1 : Un mauvais leadership (vouloir conduire au lieu de construire)',
-    blocId: 'vol1-h1',
-    points: 4,
-    prompt: "Selon l'enseignement de l'Apôtre Yvan Castanou appuyé sur Psaumes 127:1, qu'arrive-t-il si Dieu n'est pas le bâtisseur d'une maison ?",
-    options: [
-      {letter: 'A', text: "La maison grandit lentement mais finit par s'établir"},
-      {letter: 'B', text: 'Ceux qui la bâtissent travaillent en vain'},
-      {letter: 'C', text: 'Les conducteurs doivent multiplier les stratégies humaines'},
-      {letter: 'D', text: 'Le ministère manque uniquement de ressources matérielles'},
-    ],
-    correctAnswer: 'B',
-    justification: "Vol. 1 (H1) : Si Dieu n'est pas le bâtisseur d'une maison, ceux qui la bâtissent travaillent en vain (Psaumes 127:1).",
+    code: 'C1',
+    axeId: 'axe-1',
+    axeTitle: 'Axe 1 : Leadership Bâtisseur',
+    handicapRef: 'Handicap 1 — Construire les vies au lieu de simplement conduire',
+    title: 'Pureté de mes motivations',
+    description:
+      'Je sers sans rechercher la reconnaissance des hommes ni aucun intérêt financier ou gain sordide, mais uniquement pour bâtir l’Église de Christ (Psaumes 127:1 ; 1 Pierre 5:2 ; Luc 16:13).',
   },
   {
     id: 2,
-    volume: 1,
-    handicapNumber: 1,
-    handicapTitle: 'Handicap 1 : Un mauvais leadership (vouloir conduire au lieu de construire)',
-    blocId: 'vol1-h1',
-    points: 4,
-    prompt: 'Quels sont les 3 types de conducteurs identifiés dans le Volume 1 selon leur motivation ?',
-    options: [
-      {letter: 'A', text: "Ceux motivés par l'enseignement, par la prière et par l'évangélisation"},
-      {letter: 'B', text: 'Ceux motivés par la gloire personnelle, par les voyages et par la foule'},
-      {letter: 'C', text: "Ceux motivés par le besoin d'être reconnus, par l'argent et par le désir de construire les gens"},
-      {letter: 'D', text: "Ceux motivés par la discipline, par la compassion et par l'autorité"},
-    ],
-    correctAnswer: 'C',
-    justification: "Vol. 1 (H1) : Les 3 types de conducteurs : motivés par le besoin d'être reconnus, par l'argent, et par le désir de construire les gens (Matthieu 16:18).",
+    code: 'C2',
+    axeId: 'axe-1',
+    axeTitle: 'Axe 1 : Leadership Bâtisseur',
+    handicapRef: 'Handicap 1 — Construire les vies au lieu de simplement conduire',
+    title: 'Priorité à la transformation des vies',
+    description:
+      'Je mesure mon fruit pastoral non aux discours ou aux chiffres seuls, mais à la qualité des vies brisées qui sont restaurées et transformées (Matthieu 11:28 ; Matthieu 16:18).',
   },
   {
     id: 3,
-    volume: 1,
-    handicapNumber: 1,
-    handicapTitle: 'Handicap 1 : Un mauvais leadership (vouloir conduire au lieu de construire)',
-    blocId: 'vol1-h1',
-    points: 4,
-    prompt: "Quel est l'effet réel des mauvaises motivations (besoin de reconnaissance ou amour de l'argent — 1 Timothée 6:3-6 ; Luc 16:13) au sein du ministère ?",
-    options: [
-      {letter: 'A', text: 'Elles vident immédiatement la salle de réunion'},
-      {letter: 'B', text: "Elles n'empêchent pas les personnes de venir, mais elles empêchent la manifestation de Dieu"},
-      {letter: 'C', text: 'Elles bloquent uniquement les dons spirituels des fidèles'},
-      {letter: 'D', text: "Elles n'ont aucun impact tant que l'enseignement est juste"},
-    ],
-    correctAnswer: 'B',
-    justification: "Vol. 1 (H1) : Les mauvaises motivations n'empêchent pas les gens de venir, mais elles empêchent la manifestation de Dieu (1 Timothée 6:3-6 ; Luc 16:13).",
+    code: 'C3',
+    axeId: 'axe-1',
+    axeTitle: 'Axe 1 : Leadership Bâtisseur',
+    handicapRef: 'Handicap 1 — Construire les vies au lieu de simplement conduire',
+    title: 'Fardeau d’intercession pour les brebis affligées',
+    description:
+      'Lorsque des âmes sous ma responsabilité sont malades, bloquées ou oppressées, je vais supplier Dieu et pleurer dans l’intercession jusqu’à voir leur délivrance (Hébreux 5:7).',
   },
   {
     id: 4,
-    volume: 1,
-    handicapNumber: 1,
-    handicapTitle: 'Handicap 1 : Un mauvais leadership (vouloir conduire au lieu de construire)',
-    blocId: 'vol1-h1',
-    points: 4,
-    prompt: 'Comment se mesure la véritable « publicité » d’un conducteur selon Dieu et quelle est son attitude face aux brebis affligées ?',
-    options: [
-      {letter: 'A', text: "Par ses discours et ses tracts ; il oriente les malades vers d'autres responsables"},
-      {letter: 'B', text: 'Par la qualité des vies transformées ; il va supplier Dieu et pleurer en intercession pour elles (Hébreux 5:7)'},
-      {letter: 'C', text: 'Par le nombre de réunions tenues ; il attend que les brebis prient seules'},
-      {letter: 'D', text: "Par sa réputation d'orateur ; il leur demande d'être patientes sans intervenir"},
-    ],
-    correctAnswer: 'B',
-    justification: 'Vol. 1 (H1) : Sa publicité vient de la qualité des vies transformées (Matthieu 11:28), et il supplie Dieu en pleurant pour les brebis affligées (Hébreux 5:7).',
+    code: 'C4',
+    axeId: 'axe-1',
+    axeTitle: 'Axe 1 : Leadership Bâtisseur',
+    handicapRef: 'Handicap 1 — Construire les vies au lieu de simplement conduire',
+    title: 'Dépendance du Saint-Esprit',
+    description:
+      'Je veille à ce que mes motivations et mon attitude attirent la manifestation de la présence de Dieu au milieu du peuple plutôt que de m’appuyer sur des méthodes humaines.',
   },
+  // Axe 2
   {
     id: 5,
-    volume: 1,
-    handicapNumber: 2,
-    handicapTitle: 'Handicap 2 : La faible qualité de la vie de prière du leader',
-    blocId: 'vol1-h2',
-    points: 4,
-    prompt: "Qu'est-ce qui caractérise les leaders qui ont tenu ferme et connu un ministère prolifique, authentique et durable ?",
-    options: [
-      {letter: 'A', text: 'Ils sont réputés avant tout pour la puissance spectaculaire de leur onction'},
-      {letter: 'B', text: 'Ils sont réputés plutôt pour leur intimité avec Dieu'},
-      {letter: 'C', text: "Ils possèdent de grandes capacités d'organisation administrative"},
-      {letter: 'D', text: "Ils ont bénéficié d'un soutien matériel dès le début de leur appel"},
-    ],
-    correctAnswer: 'B',
-    justification: 'Vol. 1 (H2) : Ceux qui ont tenu ferme et connu un ministère prolifique, authentique et durable sont réputés pour leur intimité avec Dieu.',
+    code: 'C5',
+    axeId: 'axe-2',
+    axeTitle: 'Axe 2 : Vie de Prière & Intimité avec Dieu',
+    handicapRef: 'Handicap 2 — Cultiver une intimité authentique',
+    title: 'Obsession quotidienne pour la présence de Dieu',
+    description:
+      'La rencontre personnelle avec Dieu est une obsession quotidienne dans mon agenda, et non une simple préparation de messages ou de réunions (Psaumes 63:2).',
   },
   {
     id: 6,
-    volume: 1,
-    handicapNumber: 2,
-    handicapTitle: 'Handicap 2 : La faible qualité de la vie de prière du leader',
-    blocId: 'vol1-h2',
-    points: 4,
-    prompt: 'Quelle attitude quotidienne et quelle priorité le leader doit-il établir dans sa vie de prière (Psaumes 63:2 ; Psaumes 27:4) ?',
-    options: [
-      {letter: 'A', text: 'Prier uniquement lors des réunions officielles en visant la croissance numérique'},
-      {letter: 'B', text: 'Faire de la rencontre avec Dieu une obsession quotidienne et avoir comme priorité Dieu Lui-même et sa volonté'},
-      {letter: 'C', text: 'Attendre une émotion particulière pour prier en faveur de ses besoins personnels'},
-      {letter: 'D', text: 'Se limiter à une intercession hebdomadaire pour les dons spirituels'},
-    ],
-    correctAnswer: 'B',
-    justification: 'Vol. 1 (H2) : Développer la soif de Dieu (Psaumes 63:2), faire de la rencontre avec Dieu une obsession quotidienne et prioriser Dieu et sa volonté (Psaumes 27:4).',
+    code: 'C6',
+    axeId: 'axe-2',
+    axeTitle: 'Axe 2 : Vie de Prière & Intimité avec Dieu',
+    handicapRef: 'Handicap 2 — Cultiver une intimité authentique',
+    title: 'Recherche de Dieu Lui-même avant l’onction',
+    description:
+      'Ma priorité absolue est de connaître Dieu dans son intimité et de faire sa volonté plutôt que de courir après une réputation d’onction (Psaumes 27:4).',
   },
   {
     id: 7,
-    volume: 1,
-    handicapNumber: 2,
-    handicapTitle: 'Handicap 2 : La faible qualité de la vie de prière du leader',
-    blocId: 'vol1-h2',
-    points: 4,
-    prompt: 'Quelle habitude spirituelle (appuyée sur Hébreux 10:22, Ésaïe 59:1-2 et 1 Jean 1:9) préserve la qualité de la vie de prière ?',
-    options: [
-      {letter: 'A', text: 'Cacher ses faiblesses pour préserver son image de leader'},
-      {letter: 'B', text: "Rester sincère avec Dieu et avoir l'habitude de rapidement confesser ses péchés"},
-      {letter: 'C', text: 'Attendre la fin du mois pour faire un bilan spirituel'},
-      {letter: 'D', text: "Compenser ses fautes par davantage d'activités dans l'église"},
-    ],
-    correctAnswer: 'B',
-    justification: "Vol. 1 (H2) : Être sincère avec Dieu (Hébreux 10:22) et avoir l'habitude de rapidement confesser ses péchés (Ésaïe 59:1-2 ; 1 Jean 1:9).",
+    code: 'C7',
+    axeId: 'axe-2',
+    axeTitle: 'Axe 2 : Vie de Prière & Intimité avec Dieu',
+    handicapRef: 'Handicap 2 — Cultiver une intimité authentique',
+    title: 'Sincérité totale devant le Seigneur',
+    description:
+      'Dans mon lieu secret, je me présente devant Dieu avec un cœur vrai, sans masque ni faux-semblant religieux (Hébreux 10:22).',
   },
   {
     id: 8,
-    volume: 1,
-    handicapNumber: 3,
-    handicapTitle: 'Handicap 3 : Les excuses',
-    blocId: 'vol1-h3',
-    points: 4,
-    prompt: "Comment l'Apôtre Yvan Castanou définit-il une « excuse » et à quel moment un leader y a-t-il recours ?",
-    options: [
-      {letter: 'A', text: "Une analyse objective des difficultés du terrain lorsqu'il demande conseil"},
-      {letter: 'B', text: "Une forteresse de limitation, d'incrédulité et de victimisation ; chaque fois qu'il justifie son échec et explique pourquoi il ne porte pas le fruit attendu"},
-      {letter: 'C', text: 'Une preuve de sagesse et de prudence devant les obstacles financiers'},
-      {letter: 'D', text: 'Une étape normale par laquelle tout berger doit passer avant de réussir'},
-    ],
-    correctAnswer: 'B',
-    justification: "Vol. 1 (H3) : L'excuse est une forteresse de limitation, d'incrédulité et de victimisation utilisée chaque fois qu'on justifie son échec.",
+    code: 'C8',
+    axeId: 'axe-2',
+    axeTitle: 'Axe 2 : Vie de Prière & Intimité avec Dieu',
+    handicapRef: 'Handicap 2 — Cultiver une intimité authentique',
+    title: 'Promptitude à confesser mes péchés',
+    description:
+      'Dès que le Saint-Esprit me reprend sur une faute, je confesse rapidement mes péchés afin qu’aucun mur ne bloque ma communion avec Dieu (Ésaïe 59:1-2 ; 1 Jean 1:9).',
   },
+  // Axe 3
   {
     id: 9,
-    volume: 1,
-    handicapNumber: 3,
-    handicapTitle: 'Handicap 3 : Les excuses',
-    blocId: 'vol1-h3',
-    points: 4,
-    prompt: "Face à l'excuse « Parce qu'on n'a pas assez d'argent », quel principe divin (Luc 22:35) le leader doit-il retenir ?",
-    options: [
-      {letter: 'A', text: 'Dieu attend que le budget soit réuni avant de donner une mission'},
-      {letter: 'B', text: "Dieu ne commence jamais avec l'argent ou la provision, Il commence toujours avec une vision ; la provision est au bout de l'obéissance et de la persévérance"},
-      {letter: 'C', text: "Le manque d'argent justifie la mise en pause du ministère"},
-      {letter: 'D', text: "La provision financière précède toujours l'obéissance"},
-    ],
-    correctAnswer: 'B',
-    justification: "Vol. 1 (H3) : Dieu ne commence jamais avec l'argent/la provision, Il commence toujours avec une vision (Luc 22:35).",
+    code: 'C9',
+    axeId: 'axe-3',
+    axeTitle: 'Axe 3 : Consécration, Foi & Sacrifice',
+    handicapRef: 'Handicaps 3 & 4 — Bannir les excuses et payer le prix',
+    title: 'Démantèlement de la forteresse des excuses',
+    description:
+      'Je refuse de justifier mon manque de résultats en rejetant la faute sur les circonstances, le manque d’argent ou les personnes (Luc 22:35).',
   },
   {
     id: 10,
-    volume: 1,
-    handicapNumber: 3,
-    handicapTitle: 'Handicap 3 : Les excuses',
-    blocId: 'vol1-h3',
-    points: 4,
-    prompt: "Quelle attitude un berger doit-il adopter face à l'excuse « Parce qu'on a trop de jeunes » ?",
-    options: [
-      {letter: 'A', text: 'Attendre que des personnes plus âgées et expérimentées rejoignent le groupe'},
-      {letter: 'B', text: "Bénir Dieu pour ces jeunes remplis de force et de zèle, et les transformer en des « Timothée » pour qu'ils deviennent des compagnons d'œuvre"},
-      {letter: 'C', text: 'Limiter les responsabilités confiées aux jeunes par prudence'},
-      {letter: 'D', text: "Se concentrer uniquement sur l'encadrement des adultes"},
-    ],
-    correctAnswer: 'B',
-    justification: "Vol. 1 (H3) : Bénir Dieu pour les jeunes remplis de force et de zèle et les transformer en des « Timothée » compagnons d'œuvre.",
+    code: 'C10',
+    axeId: 'axe-3',
+    axeTitle: 'Axe 3 : Consécration, Foi & Sacrifice',
+    handicapRef: 'Handicaps 3 & 4 — Bannir les excuses et payer le prix',
+    title: 'Marche par la vision et l’obéissance',
+    description:
+      'Je crois que Dieu commence toujours par la vision et non par la provision, et j’avance avec persévérance dans l’obéissance jusqu’à voir la manifestation de ses ressources.',
   },
   {
     id: 11,
-    volume: 1,
-    handicapNumber: 4,
-    handicapTitle: 'Handicap 4 : Le refus de payer le prix',
-    blocId: 'vol1-h4',
-    points: 4,
-    prompt: 'Que signifie « payer le prix » et quelle image illustre la route vers la réussite avec Dieu (2 Timothée 2:3) ?',
-    options: [
-      {letter: 'A', text: 'Financer personnellement les dépenses ; une autoroute réservée aux plus zélés'},
-      {letter: 'B', text: "Accepter de souffrir, dire non au confort présent et renoncer aux raccourcis ; une route qui ne comporte pas d'ascenseur mais uniquement des escaliers"},
-      {letter: 'C', text: 'Travailler sans aucun temps de repos ; un chemin plat sans épines'},
-      {letter: 'D', text: "Diriger sans approbation ; un pont suspendu demandant de l'équilibre"},
-    ],
-    correctAnswer: 'B',
-    justification: "Vol. 1 (H4) : Dire non au confort présent et aux raccourcis ; la route avec Dieu ne comporte pas d'ascenseur mais uniquement des escaliers (2 Timothée 2:3).",
+    code: 'C11',
+    axeId: 'axe-3',
+    axeTitle: 'Axe 3 : Consécration, Foi & Sacrifice',
+    handicapRef: 'Handicaps 3 & 4 — Bannir les excuses et payer le prix',
+    title: 'Renoncement aux raccourcis et au confort présent',
+    description:
+      'J’accepte de gravir les escaliers de l’effort, de la diligence et de la souffrance pour Christ, refusant de chercher la couronne de gloire sans la couronne d’épines (2 Timothée 2:3).',
   },
   {
     id: 12,
-    volume: 1,
-    handicapNumber: 4,
-    handicapTitle: 'Handicap 4 : Le refus de payer le prix',
-    blocId: 'vol1-h4',
-    points: 4,
-    prompt: "Quel fruit intérieur payer le prix produit-il en vous, et comment cela active-t-il le transfert d'onction (Nombres 11:16-17) ?",
-    options: [
-      {letter: 'A', text: 'La sévérité ; en demandant une imposition des mains répétée'},
-      {letter: 'B', text: "L'humilité qui protège de l'orgueil ; en payant le prix pour décharger le serviteur de Dieu, sachant que Dieu seul effectue le transfert d'Esprit"},
-      {letter: 'C', text: "L'indépendance ; en imitant la manière de prêcher du père spirituel"},
-      {letter: 'D', text: 'La supériorité ; en occupant rapidement un poste de visibilité'},
-    ],
-    correctAnswer: 'B',
-    justification: "Vol. 1 (H4) : Cela produit l'humilité qui préserve de l'orgueil, et décharger le serviteur de Dieu qualifie pour le transfert d'onction opéré par Dieu (Nombres 11:16-17).",
+    code: 'C12',
+    axeId: 'axe-3',
+    axeTitle: 'Axe 3 : Consécration, Foi & Sacrifice',
+    handicapRef: 'Handicaps 3 & 4 — Bannir les excuses et payer le prix',
+    title: 'Joie au milieu des mauvais traitements et fausses accusations',
+    description:
+      'J’endure avec joie les incompréhensions, critiques ou fausses accusations à cause de Christ, laissant le sacrifice produire en moi une véritable humilité.',
   },
   {
     id: 13,
-    volume: 1,
-    handicapNumber: 4,
-    handicapTitle: 'Handicap 4 : Le refus de payer le prix',
-    blocId: 'vol1-h4',
-    points: 4,
-    prompt: 'Quelles sont les deux manières concrètes de payer le prix dans le ministère évoquées dans le Volume 1 ?',
-    options: [
-      {letter: 'A', text: "Se défendre publiquement et cesser d'investir dans les personnes ingrates"},
-      {letter: 'B', text: "Endurer avec joie les mauvais traitements et fausses accusations à cause de Christ, et prendre soin des âmes malgré l'ingratitude (on ne récolte pas toujours là où on sème)"},
-      {letter: 'C', text: "Quitter le service jusqu'à reconnaissance des torts et exiger des remerciements"},
-      {letter: 'D', text: "Ignorer les brebis difficiles et attendre une récompense immédiate d'elles"},
-    ],
-    correctAnswer: 'B',
-    justification: "Vol. 1 (H4) : Endurer avec joie les mauvais traitements/fausses accusations à cause de Christ et aimer malgré l'ingratitude (on ne récolte pas toujours là où on sème).",
+    code: 'C13',
+    axeId: 'axe-3',
+    axeTitle: 'Axe 3 : Consécration, Foi & Sacrifice',
+    handicapRef: 'Handicaps 3 & 4 — Bannir les excuses et payer le prix',
+    title: 'Persévérance dans l’amour malgré l’ingratitude',
+    description:
+      'Je continue de prendre soin des âmes même lorsqu’elles sont ingrates ou me trahissent, sachant que l’on récolte toujours ce que l’on sème, même si ce n’est pas là où l’on a semé.',
   },
+  // Axe 4
   {
     id: 14,
-    volume: 2,
-    handicapNumber: 5,
-    handicapTitle: "Handicap 5 : Ce n'était pas le temps de Dieu",
-    blocId: 'vol2-h5-6',
-    points: 4,
-    prompt: "Quel enseignement central l'Apôtre Yvan Castanou développe-t-il dans le Handicap 5 concernant l'accession à des postes de leadership ?",
-    options: [
-      {letter: 'A', text: "Dès qu'un leader reçoit un appel, il doit immédiatement prendre la direction"},
-      {letter: 'B', text: 'Dieu appelle, mais il y a un temps précis pour entrer dans cet appel (respect du timing divin)'},
-      {letter: 'C', text: "Le temps de Dieu dépend uniquement de l'ambition personnelle du serviteur"},
-      {letter: 'D', text: "L'appel suffit à lui seul sans aucune étape de transition"},
-    ],
-    correctAnswer: 'B',
-    justification: 'Vol. 2 (H5) : Dieu appelle, mais il y a un temps précis pour entrer dans cet appel (importance du timing divin).',
+    code: 'C14',
+    axeId: 'axe-4',
+    axeTitle: 'Axe 4 : Sagesse, Caractère & Intégrité',
+    handicapRef: 'Handicaps 7 & 8 — Honorer ses dettes spirituelles et marcher avec sagesse',
+    title: 'Équité et bienveillance envers les brebis',
+    description:
+      'Je veille à ne jamais maltraiter les membres de mon ministère, à agir avec justice et à ne jamais rendre le mal pour le mal.',
   },
   {
     id: 15,
-    volume: 2,
-    handicapNumber: 5,
-    handicapTitle: "Handicap 5 : Ce n'était pas le temps de Dieu",
-    blocId: 'vol2-h5-6',
-    points: 4,
-    prompt: 'Parmi les 7 principes détaillés pour entrer dans le temps de Dieu, quels éléments essentiels sont mis en avant dans le résumé ?',
-    options: [
-      {letter: 'A', text: "La promotion rapide, la visibilité médiatique et l'indépendance"},
-      {letter: 'B', text: "La préparation nécessaire, la fidélité requise, les conséquences de la désobéissance et l'importance des fruits"},
-      {letter: 'C', text: "L'ancienneté administrative, les diplômes et la popularité"},
-      {letter: 'D', text: 'La négociation des postes et le changement fréquent de ministère'},
-    ],
-    correctAnswer: 'B',
-    justification: "Vol. 2 (H5) : Les 7 principes incluent la préparation nécessaire, la fidélité requise, les conséquences de la désobéissance et l'importance des fruits.",
+    code: 'C15',
+    axeId: 'axe-4',
+    axeTitle: 'Axe 4 : Sagesse, Caractère & Intégrité',
+    handicapRef: 'Handicaps 7 & 8 — Honorer ses dettes spirituelles et marcher avec sagesse',
+    title: 'Intégrité dans mes vœux, mon mariage et la vérité',
+    description:
+      'J’honore fidèlement mes vœux envers Dieu, j’honore mon mariage (ou ma pureté) et je refuse de cautionner de mauvaises actions.',
   },
   {
     id: 16,
-    volume: 2,
-    handicapNumber: 6,
-    handicapTitle: 'Handicap 6 : Vous êtes la bonne personne au mauvais endroit',
-    blocId: 'vol2-h5-6',
-    points: 4,
-    prompt: "Que révèle le Handicap 6 (« Vous êtes la bonne personne au mauvais endroit ») sur l'épanouissement d'un leader dans son appel ?",
-    options: [
-      {letter: 'A', text: "Une personne compétente s'épanouit partout, quel que soit le lieu"},
-      {letter: 'B', text: "Il est indispensable d'être au bon endroit, là où Dieu nous assigne spécifiquement, pour s'épanouir dans son appel"},
-      {letter: 'C', text: "Le lieu d'assignation doit être choisi uniquement selon les préférences humaines"},
-      {letter: 'D', text: 'Tous les membres doivent occuper exactement la même fonction'},
-    ],
-    correctAnswer: 'B',
-    justification: "Vol. 2 (H6) : C'est Dieu qui appelle et assigne à une place spécifique ; il est nécessaire d'être à sa place pour s'épanouir.",
+    code: 'C16',
+    axeId: 'axe-4',
+    axeTitle: 'Axe 4 : Sagesse, Caractère & Intégrité',
+    handicapRef: 'Handicaps 7 & 8 — Honorer ses dettes spirituelles et marcher avec sagesse',
+    title: 'Dépendance de la sagesse divine',
+    description:
+      'Au-delà de mes connaissances ou de mon intelligence, je m’appuie sur Dieu et je demande conseil avant de prendre des décisions importantes.',
   },
   {
     id: 17,
-    volume: 2,
-    handicapNumber: 6,
-    handicapTitle: 'Handicap 6 : Vous êtes la bonne personne au mauvais endroit',
-    blocId: 'vol2-h5-6',
-    points: 4,
-    prompt: 'Comment la place spécifique à laquelle Dieu assigne chaque membre est-elle révélée selon les 10 vérités du Handicap 6 ?',
-    options: [
-      {letter: 'A', text: 'Par la comparaison avec les autres bergers'},
-      {letter: 'B', text: "Par les talents et les dons que Dieu a placés en chacun, soulignant l'importance de chaque membre"},
-      {letter: 'C', text: "Par le tirage au sort lors des réunions d'équipe"},
-      {letter: 'D', text: "Uniquement par le niveau d'études séculières"},
-    ],
-    correctAnswer: 'B',
-    justification: "Vol. 2 (H6) : Les 10 vérités insistent sur l'importance de chaque membre et la révélation de la place par les talents et les dons.",
+    code: 'C17',
+    axeId: 'axe-4',
+    axeTitle: 'Axe 4 : Sagesse, Caractère & Intégrité',
+    handicapRef: 'Handicaps 7 & 8 — Honorer ses dettes spirituelles et marcher avec sagesse',
+    title: 'Maîtrise de soi et qualité d’écoute',
+    description:
+      'Je suis lent à la colère et je prends le temps d’écouter attentivement les personnes avant de parler ou de juger.',
   },
   {
     id: 18,
-    volume: 2,
-    handicapNumber: 7,
-    handicapTitle: 'Handicap 7 : Les dettes non honorées',
-    blocId: 'vol2-h7-8',
-    points: 4,
-    prompt: 'Lesquelles de ces pratiques font partie des 7 manières de contracter des « dettes » spirituelles qui freinent le leader ?',
-    options: [
-      {letter: 'A', text: 'Déléguer des tâches, corriger avec amour et prier avec fermeté'},
-      {letter: 'B', text: "Maltraiter les membres de son ministère, manquer d'équité, rendre le mal pour le mal et critiquer les figures d'autorité"},
-      {letter: 'C', text: 'Jeûner régulièrement, témoigner de sa foi et encourager les disciples'},
-      {letter: 'D', text: 'Demander conseil aux anciens et former de nouveaux responsables'},
-    ],
-    correctAnswer: 'B',
-    justification: "Vol. 2 (H7) : Parmi les 7 manières de contracter des dettes spirituelles : maltraiter les membres, manquer d'équité, rendre le mal pour le mal, critiquer l'autorité.",
+    code: 'C18',
+    axeId: 'axe-4',
+    axeTitle: 'Axe 4 : Sagesse, Caractère & Intégrité',
+    handicapRef: 'Handicaps 7 & 8 — Honorer ses dettes spirituelles et marcher avec sagesse',
+    title: 'Impartialité et humilité pour reconnaître mes fautes',
+    description:
+      'J’évite tout favoritisme dans l’église et j’ai l’humilité de reconnaître mes torts lorsque je me trompe.',
   },
+  // Axe 5
   {
     id: 19,
-    volume: 2,
-    handicapNumber: 7,
-    handicapTitle: 'Handicap 7 : Les dettes non honorées',
-    blocId: 'vol2-h7-8',
-    points: 4,
-    prompt: 'Quelles autres actions engendrent également des dettes spirituelles non honorées selon le Handicap 7 ?',
-    options: [
-      {letter: 'A', text: 'Cautionner de mauvaises actions, ne pas tenir ses vœux à Dieu et ne pas honorer le mariage'},
-      {letter: 'B', text: 'Prendre du temps pour sa famille et respecter les autorités'},
-      {letter: 'C', text: "Accomplir fidèlement ses promesses envers Dieu et l'église"},
-      {letter: 'D', text: 'Reprendre publiquement le péché tout en soutenant la justice'},
-    ],
-    correctAnswer: 'A',
-    justification: 'Vol. 2 (H7) : Les autres dettes spirituelles incluent : cautionner de mauvaises actions, ne pas tenir ses vœux à Dieu et ne pas honorer le mariage.',
+    code: 'C19',
+    axeId: 'axe-5',
+    axeTitle: 'Axe 5 : Honneur aux Pères & Alignement',
+    handicapRef: 'Handicaps 5, 6 & 9 — Timing divin, juste place et connexion aux pères',
+    title: 'Respect du timing divin et fidélité dans la préparation',
+    description:
+      'Je respecte le temps de Dieu sans précipitation ni impatience, demeurant fidèle et obéissant dans ma saison de préparation jusqu’à porter du fruit.',
   },
   {
     id: 20,
-    volume: 2,
-    handicapNumber: 8,
-    handicapTitle: 'Handicap 8 : Le manque de sagesse',
-    blocId: 'vol2-h7-8',
-    points: 4,
-    prompt: "Comment l'auteur situe-t-il la sagesse dans le Handicap 8 et quelles attitudes attestent de la sagesse d'un leader ?",
-    options: [
-      {letter: 'A', text: "Elle est identique à l'intelligence intellectuelle ; le leader sage impose ses décisions sans écouter"},
-      {letter: 'B', text: "Elle est distinguée de la connaissance et de l'intelligence ; le leader sage s'appuie sur Dieu, demande conseil, est lent à la colère et écoute avant de parler"},
-      {letter: 'C', text: "Elle s'acquiert uniquement par l'âge ; le leader sage ne reconnaît jamais ses erreurs"},
-      {letter: 'D', text: 'Elle consiste à favoriser ses proches pour garder le contrôle du groupe'},
-    ],
-    correctAnswer: 'B',
-    justification: "Vol. 2 (H8) : La sagesse est distinguée de la connaissance et de l'intelligence ; elle se manifeste en s'appuyant sur Dieu, demandant conseil, étant lent à la colère et écoutant avant de parler.",
+    code: 'C20',
+    axeId: 'axe-5',
+    axeTitle: 'Axe 5 : Honneur aux Pères & Alignement',
+    handicapRef: 'Handicaps 5, 6 & 9 — Timing divin, juste place et connexion aux pères',
+    title: 'Épanouissement à ma juste place',
+    description:
+      'Je sers avec joie à l’endroit précis où Dieu m’a assigné selon mes talents et mes dons, en valorisant l’importance de chaque membre du corps.',
   },
   {
     id: 21,
-    volume: 2,
-    handicapNumber: 8,
-    handicapTitle: 'Handicap 8 : Le manque de sagesse',
-    blocId: 'vol2-h7-8',
-    points: 4,
-    prompt: "Quelles autres attitudes relationnelles font partie des 6 preuves de sagesse d'un leader ?",
-    options: [
-      {letter: 'A', text: 'Pratiquer le favoritisme et défendre son image coûte que coûte'},
-      {letter: 'B', text: 'Éviter le favoritisme et reconnaître ses fautes'},
-      {letter: 'C', text: 'Parler avant d’écouter pour montrer son autorité'},
-      {letter: 'D', text: 'Prendre des décisions impulsives sous le coup de la colère'},
-    ],
-    correctAnswer: 'B',
-    justification: 'Vol. 2 (H8) : Parmi les 6 attitudes attestant de la sagesse : éviter le favoritisme et reconnaître ses fautes.',
+    code: 'C21',
+    axeId: 'axe-5',
+    axeTitle: 'Axe 5 : Honneur aux Pères & Alignement',
+    handicapRef: 'Handicaps 5, 6 & 9 — Timing divin, juste place et connexion aux pères',
+    title: 'Honneur envers les autorités et service qui décharge les pères',
+    description:
+      'Je m’abstiens de critiquer les figures d’autorité et je paie le prix pour décharger mes responsables spirituels, me qualifiant ainsi pour le transfert d’onction (Nombres 11:16-17).',
   },
   {
     id: 22,
-    volume: 2,
-    handicapNumber: 9,
-    handicapTitle: "Handicap 9 : Vous n'êtes pas porté par les grâces des pères ou des frères plus prolifiques que vous",
-    blocId: 'vol2-h9-10',
-    points: 4,
-    prompt: "Pourquoi l'Apôtre Yvan Castanou encourage-t-il la connexion avec les pères ou frères plus expérimentés et prolifiques ?",
-    options: [
-      {letter: 'A', text: "Pour éviter d'avoir à prier et à travailler soi-même dans le ministère"},
-      {letter: 'B', text: 'Pour bénéficier de leur héritage spirituel, franchir de nouveaux seuils, récupérer des « manteaux » spirituels, capitaliser sur leur sagesse et combiner les grâces'},
-      {letter: 'C', text: "Pour obtenir automatiquement un titre honorifique dans l'organisation"},
-      {letter: 'D', text: 'Pour copier extérieurement leur style sans chercher Dieu'},
-    ],
-    correctAnswer: 'B',
-    justification: 'Vol. 2 (H9) : La connexion avec les pères/frères plus prolifiques permet de bénéficier de leur héritage, franchir de nouveaux seuils, récupérer des manteaux, capitaliser sur leur sagesse et combiner les grâces.',
+    code: 'C22',
+    axeId: 'axe-5',
+    axeTitle: 'Axe 5 : Honneur aux Pères & Alignement',
+    handicapRef: 'Handicaps 5, 6 & 9 — Timing divin, juste place et connexion aux pères',
+    title: 'Connexion aux grâces des pères et des frères plus prolifiques',
+    description:
+      'Je demeure humblement connecté aux leaders plus expérimentés pour recevoir de leur héritage spirituel, capitaliser sur leur sagesse et franchir de nouveaux seuils.',
   },
+  // Axe 6
   {
     id: 23,
-    volume: 2,
-    handicapNumber: 9,
-    handicapTitle: "Handicap 9 : Vous n'êtes pas porté par les grâces des pères ou des frères plus prolifiques que vous",
-    blocId: 'vol2-h9-10',
-    points: 4,
-    prompt: "Que permet concrètement le fait de « combiner les grâces » et de s'appuyer sur l'héritage des leaders plus prolifiques ?",
-    options: [
-      {letter: 'A', text: 'Rester au même niveau spirituel sans prendre de risques'},
-      {letter: 'B', text: "Franchir de nouveaux seuils dans son ministère au lieu d'être bloqué par ses propres limites"},
-      {letter: 'C', text: 'Remplacer la soumission à Dieu par des relations humaines'},
-      {letter: 'D', text: 'Se dispenser de la formation de ses propres disciples'},
-    ],
-    correctAnswer: 'B',
-    justification: "Vol. 2 (H9) : S'appuyer sur l'héritage et combiner les grâces des leaders plus expérimentés permet de franchir de nouveaux seuils dans le ministère.",
+    code: 'C23',
+    axeId: 'axe-6',
+    axeTitle: 'Axe 6 : Discipolat & Reproduction',
+    handicapRef: 'Handicap 10 — Faire de la reproduction une priorité',
+    title: 'Regard positif et investissement sur la jeunesse',
+    description:
+      'Au lieu de me plaindre d’avoir beaucoup de jeunes, je bénis Dieu pour leur zèle et je m’investis pour les transformer en des « Timothée » compagnons d’œuvre.',
   },
   {
     id: 24,
-    volume: 2,
-    handicapNumber: 10,
-    handicapTitle: 'Handicap 10 : Ne pas faire de la reproduction sa priorité',
-    blocId: 'vol2-h9-10',
-    points: 4,
-    prompt: 'Quelles raisons majeures imposent au leader de faire de la reproduction (formation de successeurs) une priorité ?',
-    options: [
-      {letter: 'A', text: 'Avoir moins de travail à faire et se retirer rapidement du service'},
-      {letter: 'B', text: "Assurer la continuité de l'œuvre, éviter que Satan ne détruise ce qui a été bâti et être entouré de personnes fidèles lors des moments de faiblesse"},
-      {letter: 'C', text: 'Augmenter simplement les statistiques de présence aux réunions'},
-      {letter: 'D', text: 'Prouver sa supériorité sur les autres responsables de cellules'},
-    ],
-    correctAnswer: 'B',
-    justification: "Vol. 2 (H10) : Parmi les 6 raisons : assurer la continuité de l'œuvre, éviter que Satan ne détruise ce qui a été bâti et être entouré de personnes fidèles dans les moments de faiblesse.",
+    code: 'C24',
+    axeId: 'axe-6',
+    axeTitle: 'Axe 6 : Discipolat & Reproduction',
+    handicapRef: 'Handicap 10 — Faire de la reproduction une priorité',
+    title: 'Formation intentionnelle de successeurs',
+    description:
+      'Je fais de la reproduction une priorité stratégique afin d’assurer la continuité de l’œuvre et d’éviter que l’ennemi ne détruise ce qui a été bâti.',
   },
   {
     id: 25,
-    volume: 2,
-    handicapNumber: 10,
-    handicapTitle: 'Handicap 10 : Ne pas faire de la reproduction sa priorité',
-    blocId: 'vol2-h9-10',
-    points: 4,
-    prompt: "En conclusion des 10 handicaps (Vol. 1 & 2), sur quels piliers essentiels l'ouvrage insiste-t-il pour surmonter ces obstacles ?",
-    options: [
-      {letter: 'A', text: 'La soumission à Dieu, la sagesse, le respect du timing divin et la formation de la prochaine génération de leaders'},
-      {letter: 'B', text: "La recherche de reconnaissance, l'accumulation de ressources et l'indépendance"},
-      {letter: 'C', text: "L'évitement des épreuves et la recherche de raccourcis ministériels"},
-      {letter: 'D', text: 'La compétition entre ministères et la centralisation de toutes les tâches'},
-    ],
-    correctAnswer: 'A',
-    justification: "Conclusion (Vol. 1 & 2) : L'ouvrage insiste sur la soumission à Dieu, la sagesse, le respect du timing divin et la formation de la prochaine génération de leaders.",
+    code: 'C25',
+    axeId: 'axe-6',
+    axeTitle: 'Axe 6 : Discipolat & Reproduction',
+    handicapRef: 'Handicap 10 — Faire de la reproduction une priorité',
+    title: 'Construction d’un entourage de disciples fidèles',
+    description:
+      'Je bâtis autour de moi des disciples loyaux et matures capables de porter la charge avec moi et de me soutenir dans les moments de faiblesse.',
   },
 ];
 
-export const OPEN_ENDED_QUESTIONS: OpenEndedQuestion[] = [
+export const INTERPRETATION_TIERS: InterpretationTier[] = [
   {
-    id: 'open-1',
-    title: 'Question ouverte 1 · Auto-diagnostic spirituel',
-    prompt:
-      'Parmi les 10 handicaps du leader étudiés dans les Volumes 1 et 2, lequel vous interpelle le plus aujourd’hui dans votre service de berger, et pourquoi ?',
-    placeholder:
-      'Identifiez le handicap qui vous touche le plus personnellement et expliquez les situations concrètes rencontrées dans votre ministère...',
+    id: 'mature',
+    rangeLabel: '85 à 100 pts',
+    minScore: 85,
+    maxScore: 100,
+    diagnostic: 'Berger Bâtisseur Mature',
+    orientation2027:
+      'Consolider l’intimité avec Dieu, accélérer la multiplication des disciples (Timothée) et porter les plus faibles vers de nouveaux seuils.',
+    tone: 'mature',
   },
   {
-    id: 'open-2',
-    title: 'Question ouverte 2 · Plan d’action et reproduction',
-    prompt:
-      'Quelles actions concrètes et mesurables vous engagez-vous à mettre en place au cours des 30 prochains jours pour surmonter ce handicap et former des successeurs (« Timothée ») ?',
-    placeholder:
-      'Décrivez vos décisions pratiques (rythme de prière, redevabilité, accompagnement de jeunes leaders, discipline spirituelle...)...',
+    id: 'growth',
+    rangeLabel: '65 à 84 pts',
+    minScore: 65,
+    maxScore: 84,
+    diagnostic: 'Berger en Croissance',
+    orientation2027:
+      'Identifier les 1 ou 2 axes en dessous de 75 % (prière, sacrifice ou sagesse) et engager un plan de correction ciblé dès le premier trimestre 2027.',
+    tone: 'growth',
+  },
+  {
+    id: 'alert',
+    rangeLabel: '45 à 64 pts',
+    minScore: 45,
+    maxScore: 64,
+    diagnostic: 'Berger en Alerte',
+    orientation2027:
+      'Plusieurs handicaps freinent le fruit du ministère. Reprendre les fondements : vie de prière quotidienne, renoncement aux excuses et soumission aux pères.',
+    tone: 'alert',
+  },
+  {
+    id: 'critical',
+    rangeLabel: 'Moins de 45 pts',
+    minScore: 0,
+    maxScore: 44,
+    diagnostic: 'Alerte Critique',
+    orientation2027:
+      'Temps d’arrêt indispensable avec un responsable spirituel pour guérir les blessures, solder les dettes spirituelles et restaurer l’autel de prière.',
+    tone: 'critical',
   },
 ];
 
-export function getAppreciation(score: number): {label: string; summary: string} {
-  if (score >= 88) {
-    return {
-      label: 'Maîtrise remarquable',
-      summary:
-        'Excellente assimilation des 10 handicaps du leader (Vol. 1 & 2). Les fondements bibliques, la posture de service et les principes de reproduction sont solidement acquis.',
-    };
-  }
-  if (score >= 72) {
-    return {
-      label: 'Très bonne maîtrise',
-      summary:
-        "Bonne compréhension d'ensemble de l'enseignement. Quelques points ciblés restent à approfondir selon les blocs ci-dessous.",
-    };
-  }
-  if (score >= 52) {
-    return {
-      label: 'Maîtrise intermédiaire',
-      summary:
-        'Les notions de base sont présentes, mais plusieurs principes clés des Volumes 1 et 2 méritent une révision attentive.',
-    };
-  }
-  return {
-    label: 'À consolider',
-    summary:
-      "Une relecture approfondie des résumés des Volumes 1 et 2 est recommandée afin d'ancrer chaque principe du leadership spirituel.",
-  };
+export function getInterpretationTier(score: number): InterpretationTier {
+  return (
+    INTERPRETATION_TIERS.find((tier) => score >= tier.minScore && score <= tier.maxScore) ??
+    INTERPRETATION_TIERS[INTERPRETATION_TIERS.length - 1]
+  );
+}
+
+export function getRatingItem(value: RatingValue | undefined): RatingScaleItem | null {
+  if (value === undefined) return null;
+  return RATING_SCALE.find((r) => r.value === value) ?? null;
 }
 
 export function computeEvaluationResult(
   candidate: CandidateInfo,
-  answers: Record<number, OptionLetter>,
-  openAnswers: Record<string, string>,
+  ratings: Record<number, RatingValue>,
+  plan2027: PastoralPlan2027,
   durationSeconds: number
 ): EvaluationResult {
   let totalScore = 0;
-  let correctCount = 0;
-
-  for (const q of QUIZ_QUESTIONS) {
-    if (answers[q.id] === q.correctAnswer) {
-      totalScore += q.points;
-      correctCount += 1;
-    }
+  for (const c of ASSESSMENT_CRITERIA) {
+    totalScore += ratings[c.id] ?? 0;
   }
 
-  const blocBreakdown = RUBRIC_BLOCS.map((bloc) => {
+  const axeBreakdown = ASSESSMENT_AXES.map((axe) => {
     let earnedPoints = 0;
-    let blocCorrect = 0;
-    for (const qId of bloc.questionIds) {
-      const q = QUIZ_QUESTIONS.find((item) => item.id === qId);
-      if (q && answers[qId] === q.correctAnswer) {
-        earnedPoints += q.points;
-        blocCorrect += 1;
-      }
+    for (const cId of axe.criterionIds) {
+      earnedPoints += ratings[cId] ?? 0;
     }
     return {
-      bloc,
+      axe,
       earnedPoints,
-      correctCount: blocCorrect,
-      totalCount: bloc.questionIds.length,
-      percentage: Math.round((earnedPoints / bloc.maxPoints) * 100),
-    };
-  });
-
-  const volumeBreakdown = ([1, 2] as const).map((vol) => {
-    const volQuestions = QUIZ_QUESTIONS.filter((q) => q.volume === vol);
-    const maxPoints = volQuestions.reduce((acc, q) => acc + q.points, 0);
-    let earnedPoints = 0;
-    let volCorrect = 0;
-    for (const q of volQuestions) {
-      if (answers[q.id] === q.correctAnswer) {
-        earnedPoints += q.points;
-        volCorrect += 1;
-      }
-    }
-    return {
-      volume: vol,
-      label: vol === 1 ? 'Volume 1 (Handicaps 1 à 4)' : 'Volume 2 (Handicaps 5 à 10)',
-      earnedPoints,
-      maxPoints,
-      correctCount: volCorrect,
-      totalCount: volQuestions.length,
+      percentage: Math.round((earnedPoints / axe.maxPoints) * 100),
     };
   });
 
   return {
     candidate,
-    answers,
-    openAnswers,
+    ratings,
+    plan2027,
     totalScore,
     maxScore: QUIZ_META.maxScore,
-    correctCount,
-    totalQuestions: QUIZ_META.totalQuestions,
     durationSeconds,
     completedAt: new Date().toISOString(),
-    blocBreakdown,
-    volumeBreakdown,
-    appreciation: getAppreciation(totalScore),
+    axeBreakdown,
+    interpretation: getInterpretationTier(totalScore),
   };
 }

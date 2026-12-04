@@ -3,7 +3,12 @@ import {QuizView} from './components/QuizView';
 import {ResultsView} from './components/ResultsView';
 import {WelcomeView} from './components/WelcomeView';
 import {computeEvaluationResult} from './data/quizData';
-import type {CandidateInfo, EvaluationResult, OptionLetter} from './types/quiz';
+import type {
+  CandidateInfo,
+  EvaluationResult,
+  PastoralPlan2027,
+  RatingValue,
+} from './types/quiz';
 import {generateEvaluationPdf} from './utils/pdfReport';
 
 type AppStage = 'welcome' | 'quiz' | 'results';
@@ -15,11 +20,22 @@ const DEFAULT_CANDIDATE: CandidateInfo = {
   autoDownloadPdf: true,
 };
 
+const DEFAULT_PLAN_2027: PastoralPlan2027 = {
+  testimonyAnswer: '',
+  handicap1: '',
+  handicap2: '',
+  resolution1: '',
+  resolution2: '',
+  resolution3: '',
+  mentorName: '',
+  reevaluationDate: '',
+};
+
 export default function App() {
   const [stage, setStage] = useState<AppStage>('welcome');
   const [candidate, setCandidate] = useState<CandidateInfo>(DEFAULT_CANDIDATE);
-  const [answers, setAnswers] = useState<Record<number, OptionLetter>>({});
-  const [openAnswers, setOpenAnswers] = useState<Record<string, string>>({});
+  const [ratings, setRatings] = useState<Record<number, RatingValue>>({});
+  const [plan2027, setPlan2027] = useState<PastoralPlan2027>(DEFAULT_PLAN_2027);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [result, setResult] = useState<EvaluationResult | null>(null);
   const [logoError, setLogoError] = useState(false);
@@ -34,24 +50,24 @@ export default function App() {
 
   const handleStartEvaluation = (nextCandidate: CandidateInfo) => {
     setCandidate(nextCandidate);
-    setAnswers({});
-    setOpenAnswers({});
+    setRatings({});
+    setPlan2027(DEFAULT_PLAN_2027);
     setElapsedSeconds(0);
     setResult(null);
     setStage('quiz');
     window.scrollTo({top: 0, behavior: 'smooth'});
   };
 
-  const handleSelectAnswer = useCallback((questionId: number, letter: OptionLetter) => {
-    setAnswers((prev) => ({...prev, [questionId]: letter}));
+  const handleSelectRating = useCallback((criterionId: number, value: RatingValue) => {
+    setRatings((prev) => ({...prev, [criterionId]: value}));
   }, []);
 
-  const handleChangeOpenAnswer = useCallback((questionId: string, value: string) => {
-    setOpenAnswers((prev) => ({...prev, [questionId]: value}));
+  const handleChangePlan2027 = useCallback((field: keyof PastoralPlan2027, value: string) => {
+    setPlan2027((prev) => ({...prev, [field]: value}));
   }, []);
 
   const handleSubmitQuiz = () => {
-    const computed = computeEvaluationResult(candidate, answers, openAnswers, elapsedSeconds);
+    const computed = computeEvaluationResult(candidate, ratings, plan2027, elapsedSeconds);
     setResult(computed);
     setStage('results');
     window.scrollTo({top: 0, behavior: 'smooth'});
@@ -59,8 +75,8 @@ export default function App() {
 
   const handleRestartForNewUser = () => {
     setCandidate(DEFAULT_CANDIDATE);
-    setAnswers({});
-    setOpenAnswers({});
+    setRatings({});
+    setPlan2027(DEFAULT_PLAN_2027);
     setElapsedSeconds(0);
     setResult(null);
     setStage('welcome');
@@ -105,7 +121,7 @@ export default function App() {
             ) : (
               <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-xs bg-[#FFA10A]" aria-hidden="true" />
             )}
-            <span>ICC Yaoundé · Évaluation</span>
+            <span>ICC Yaoundé · Bilan 2027</span>
           </button>
 
           <div className="flex items-center shrink-0">
@@ -129,7 +145,7 @@ export default function App() {
                   <span className="hidden sm:inline">Nouvelle session</span>
                 </>
               ) : (
-                <span>Commencer l’évaluation</span>
+                <span>Commencer l’auto-évaluation</span>
               )}
             </button>
           </div>
@@ -145,11 +161,11 @@ export default function App() {
         {stage === 'quiz' && (
           <QuizView
             candidate={candidate}
-            answers={answers}
-            openAnswers={openAnswers}
+            ratings={ratings}
+            plan2027={plan2027}
             elapsedSeconds={elapsedSeconds}
-            onSelectAnswer={handleSelectAnswer}
-            onChangeOpenAnswer={handleChangeOpenAnswer}
+            onSelectRating={handleSelectRating}
+            onChangePlan2027={handleChangePlan2027}
             onSubmitQuiz={handleSubmitQuiz}
           />
         )}
@@ -167,9 +183,11 @@ export default function App() {
       >
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 text-center text-xs text-[#5E546E] sm:flex-row sm:px-6 sm:text-left lg:px-8">
           <span>
-            Réseau ICC Yaoundé — Évaluation des Bergers (Vol. 1 &amp; 2 : Les 10 Handicaps du Leader)
+            Réseau ICC Yaoundé — Grille d’Auto-Évaluation des Bergers &amp; Projection 2027
           </span>
-          <span className="font-mono tabular-nums">Barème officiel : 25 questions · 100 points</span>
+          <span className="font-mono tabular-nums">
+            25 critères (0 à 4 pts) · 6 Piliers · 100 points
+          </span>
         </div>
       </footer>
     </div>

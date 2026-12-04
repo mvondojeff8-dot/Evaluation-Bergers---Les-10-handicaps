@@ -1,6 +1,6 @@
 {
   "name": "Évaluation des Bergers — Les 10 Handicaps du Leader",
-  "description": "Questionnaire d'évaluation interactif sur 100 points (Volumes 1 & 2) avec correction détaillée et exportation automatique des résultats en PDF.",
+  "description": "Grille d'Auto-Évaluation des Bergers et Pasteurs (Bilan & Projection 2027) sur 100 points avec Plan d'Action Pastoral et exportation automatique en PDF.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
